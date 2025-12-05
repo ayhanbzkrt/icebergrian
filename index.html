@@ -1,0 +1,2943 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Library Iceberg Index – AI Exposure Simulation</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg1:#0c0c0c;
+    --bg2:#000;
+    --text:#d3f8ff;
+    --muted:#b9fff8;
+    --accent:#00ffc8;
+    --accent2:#00ffd5;
+    --violet:#b86fff;
+    --panel: rgba(255,255,255,0.05);
+    --panelBorder: rgba(0,255,200,0.25);
+    --shadow: 0 0 25px rgba(0,255,180,0.06);
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family: Inter, sans-serif;
+    background: radial-gradient(circle at center, var(--bg1), var(--bg2));
+    color: var(--text);
+    overflow-x:hidden;
+  }
+
+  /* background */
+  .matrix-bg{
+    position:fixed; inset:0;
+    pointer-events:none;
+    opacity:.20;
+    background-image:url("https://i.gifer.com/7VE.gif");
+    background-size:cover;
+    background-position:center;
+    mix-blend-mode: lighten;
+    z-index:1;
+  }
+
+  /* lock state: portal visible as "filigran" behind */
+  body.locked{
+    overflow:hidden;
+  }
+  .app{
+    position:relative;
+    z-index:2;
+  }
+  body.locked .app{
+    filter: blur(2px) brightness(.75) saturate(.9);
+    transform: scale(.995);
+  }
+
+  header{
+    padding:35px 20px 20px;
+    text-align:center;
+    z-index:2;
+    position:relative;
+  }
+  header h1{
+    font-family:Orbitron, sans-serif;
+    font-size:42px;
+    color:#6fffd2;
+    letter-spacing:2px;
+    text-shadow:0 0 15px var(--accent);
+    margin:0 0 10px 0;
+  }
+  header p{
+    font-size:16px;
+    color: var(--muted);
+    opacity:.9;
+    max-width: 760px;
+    margin:0 auto;
+    line-height:1.55;
+  }
+
+  .container{
+    max-width:1100px;
+    margin:auto;
+    padding:30px;
+    z-index:2;
+    position:relative;
+  }
+
+  .panel{
+    background: var(--panel);
+    border:1px solid var(--panelBorder);
+    padding:25px;
+    border-radius:12px;
+    margin-bottom:30px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+  }
+  .panel h2{
+    margin:0 0 14px 0;
+    font-family:Orbitron, sans-serif;
+    color:#8fffe1;
+    font-size:25px;
+    text-shadow:0 0 8px #00ffd2;
+  }
+
+  /* METRİK BLOK */
+  .metric-box{
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    gap:20px;
+    margin-top:20px;
+  }
+  .metric{
+    padding:20px;
+    text-align:center;
+    background: rgba(0,0,0,.35);
+    border-radius:12px;
+    border:1px solid rgba(79,255,210,0.45);
+    box-shadow:0 0 20px rgba(79,255,230,0.09);
+  }
+  .metric label{ opacity:.85; font-size:13px; }
+  .metric span{
+    display:block;
+    font-size:32px;
+    color:#5fffe5;
+    font-weight:700;
+    margin-top:8px;
+    font-family: Orbitron, sans-serif;
+    letter-spacing:.4px;
+  }
+
+  canvas{
+    background: rgba(0,0,0,0.15);
+    border-radius:12px;
+    margin-top:20px;
+    border:1px solid rgba(0,255,200,0.2);
+  }
+
+  /* Lists */
+  .task-list{ list-style:none; padding:0; margin:0; }
+  .task-list li{
+    background: rgba(255,255,255,0.05);
+    padding:12px;
+    border:1px solid rgba(0,255,200,0.15);
+    border-radius:8px;
+    margin-bottom:10px;
+    font-size:15px;
+    cursor:pointer;
+    transition: .2s;
+  }
+  .task-list li:hover{
+    background: rgba(0,255,200,0.15);
+    transform: translateY(-1px);
+  }
+  .task-desc{
+    margin-top:6px;
+    font-size:14px;
+    opacity:.7;
+    line-height:1.4;
+  }
+
+  .skill-high { border-left:5px solid #ff6f6f; }
+  .skill-mid  { border-left:5px solid #ffd66f; }
+  .skill-low  { border-left:5px solid #6fff9a; }
+
+  .skill-block{
+    padding:18px;
+    background: rgba(255,255,255,0.06);
+    border-radius:10px;
+    border:1px solid rgba(0,255,200,0.18);
+  }
+  .skill-block h3{ margin:0 0 8px 0; font-family:Orbitron, sans-serif; color:#bfffee; font-size:16px; }
+
+  .role-list button{
+    width:100%;
+    padding:14px;
+    background: rgba(0,0,0,.3);
+    border-radius:10px;
+    border:1px solid #00ffd5;
+    margin-bottom:12px;
+    color:#6fffe1;
+    cursor:pointer;
+    transition:.2s;
+    text-align:left;
+    font-family: Inter, sans-serif;
+  }
+  .role-list button:hover{
+    background: rgba(0,255,200,.2);
+    transform: translateY(-1px);
+  }
+  .role-desc{
+    padding:15px;
+    margin-top:10px;
+    background: rgba(255,255,255,0.05);
+    border:1px solid rgba(0,255,200,0.2);
+    border-radius:8px;
+    line-height:1.5;
+  }
+
+  /* SELECT */
+  select.select-box{
+    width:100%;
+    padding:12px;
+    background: rgba(0,0,0,0.35);
+    color: var(--text);
+    border:1px solid rgba(0,255,200,0.25);
+    border-radius:12px;
+    outline:none;
+    margin-top:10px;
+    font-size:14px;
+  }
+
+  /* === 3D GLOBE === */
+  .globe-wrap{
+    position:relative;
+    margin-top:14px;
+    border-radius:14px;
+    border:1px solid rgba(0,255,200,0.22);
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(0,255,200,0.10), transparent 55%),
+      radial-gradient(circle at 70% 40%, rgba(0,185,255,0.08), transparent 60%),
+      radial-gradient(circle at 50% 50%, rgba(255,255,255,0.05), rgba(0,0,0,0.25));
+    box-shadow:0 0 35px rgba(0,255,200,0.10);
+    min-height:460px;
+  }
+  #globeContainer{
+    width:100%;
+    height:460px;
+    display:block;
+  }
+  .globe-hud{
+    position:absolute;
+    left:14px; bottom:14px; right:14px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    align-items:flex-end;
+    pointer-events:none;
+  }
+  .globe-chip{
+    pointer-events:none;
+    background: rgba(0,0,0,0.55);
+    border:1px solid rgba(0,255,200,0.22);
+    color: rgba(210,255,248,0.92);
+    padding:10px 12px;
+    border-radius:12px;
+    font-size:12px;
+    line-height:1.4;
+    max-width:62%;
+    backdrop-filter: blur(10px);
+  }
+  .globe-chip b{ color:#8fffe1; }
+  .globe-actions{
+    pointer-events:auto;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .gbtn{
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid rgba(0,255,200,0.25);
+    background: rgba(0,255,200,0.10);
+    color:#bfffee;
+    cursor:pointer;
+    transition:.18s;
+    font-size:12px;
+    user-select:none;
+  }
+  .gbtn:hover{
+    transform: translateY(-1px);
+    background: rgba(0,255,200,0.18);
+    border-color: rgba(0,255,200,0.45);
+  }
+  .globe-tooltip{
+    position:absolute;
+    top:16px; left:16px;
+    padding:10px 12px;
+    border-radius:12px;
+    background: rgba(0,0,0,0.60);
+    border:1px solid rgba(255,255,255,0.16);
+    color: rgba(220,255,250,0.92);
+    font-size:12px;
+    line-height:1.35;
+    backdrop-filter: blur(10px);
+    max-width:360px;
+  }
+  .globe-tooltip small{ display:block; opacity:.8; margin-top:4px; }
+  .globe-tipline{
+    margin-top:10px;
+    font-size:13px;
+    opacity:0.85;
+    line-height:1.55;
+  }
+  .globe-card{
+    margin-top:14px;
+    padding:16px;
+    border-radius:12px;
+    background: rgba(0,0,0,0.30);
+    border:1px solid rgba(0,255,200,0.18);
+    line-height:1.55;
+  }
+  .globe-card h3{
+    margin:0 0 8px 0;
+    font-family:Orbitron, sans-serif;
+    color:#8fffe1;
+    font-size:18px;
+  }
+  .globe-card .meta{ font-size:13px; opacity:.86; }
+  .globe-card .links{
+    margin-top:10px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .globe-card a{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid rgba(0,255,200,0.25);
+    background: rgba(0,255,200,0.10);
+    color:#bfffee;
+    text-decoration:none;
+    font-size:12px;
+    transition:.18s;
+  }
+  .globe-card a:hover{
+    transform: translateY(-1px);
+    background: rgba(0,255,200,0.18);
+    border-color: rgba(0,255,200,0.45);
+  }
+  .globe-warn{ margin-top:10px; font-size:12px; opacity:.8; }
+
+  /* === Iceberg Article + Mini Sim === */
+  .article{
+    line-height:1.65;
+    font-size:14.5px;
+    color: rgba(214,255,249,0.92);
+  }
+  .article .lead{ font-size:15px; opacity:.95; }
+  .kpi-row{
+    display:grid;
+    grid-template-columns: repeat(4,1fr);
+    gap:12px;
+    margin:14px 0 8px;
+  }
+  .kpi{
+    padding:14px;
+    border-radius:12px;
+    border:1px solid rgba(0,255,200,0.18);
+    background: rgba(0,0,0,0.28);
+  }
+  .kpi b{
+    display:block;
+    font-family: Orbitron, sans-serif;
+    color:#8fffe1;
+    font-size:16px;
+    margin-bottom:6px;
+    text-shadow: 0 0 8px rgba(0,255,200,0.18);
+  }
+  .kpi span{ font-size:12.5px; opacity:.85; line-height:1.4; display:block; }
+  details.acc{
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:12px;
+    padding:12px 14px;
+    background: rgba(255,255,255,0.04);
+    margin-top:10px;
+  }
+  details.acc summary{
+    cursor:pointer;
+    font-family: Orbitron, sans-serif;
+    color:#b9fff8;
+    letter-spacing:.6px;
+    font-size:14px;
+    outline:none;
+  }
+  details.acc summary::marker{ color:#8fffe1; }
+  details.acc .in{ margin-top:10px; opacity:.95; }
+  .mini-sim{
+    margin-top:14px;
+    padding:16px;
+    border-radius:12px;
+    border:1px solid rgba(0,255,200,0.18);
+    background: rgba(0,0,0,0.25);
+  }
+  .mini-sim h3{
+    font-family: Orbitron, sans-serif;
+    color:#8fffe1;
+    margin:0 0 10px 0;
+    font-size:18px;
+  }
+  .grid2{
+    display:grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap:12px;
+    align-items:start;
+  }
+  .sim-row{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin:10px 0;
+    flex-wrap:wrap;
+  }
+  .sim-row label{ min-width:240px; font-size:13px; opacity:.88; }
+  input[type="range"]{ width:320px; max-width:100%; }
+  .sim-val{
+    font-family: Orbitron, sans-serif;
+    color:#8fffe1;
+    font-size:13px;
+    opacity:.95;
+  }
+  .sim-out{
+    padding:14px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.05);
+    line-height:1.55;
+    font-size:13px;
+  }
+  .sim-out b{ color:#bfffee; }
+  .note{ margin-top:10px; font-size:12px; opacity:.82; }
+
+  /* Full analysis hero */
+  .analysis-hero{
+    border:1px solid rgba(0,255,200,0.26);
+    background:
+      radial-gradient(circle at 15% 20%, rgba(0,255,200,0.10), transparent 55%),
+      radial-gradient(circle at 85% 25%, rgba(0,185,255,0.08), transparent 60%),
+      rgba(0,0,0,0.22);
+    box-shadow: 0 0 55px rgba(0,255,200,0.09);
+  }
+  .analysis-title{
+    font-family: Orbitron, sans-serif;
+    font-size:22px;
+    color:#8fffe1;
+    text-shadow: 0 0 10px rgba(0,255,200,0.25);
+    margin:0 0 12px 0;
+    line-height:1.25;
+  }
+  .analysis-sub{
+    font-size:13px;
+    opacity:.85;
+    line-height:1.55;
+    margin-top:-6px;
+    margin-bottom:14px;
+  }
+  .analysis-meta{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin:6px 0 16px;
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    font-size:12px;
+    opacity:.95;
+    user-select:none;
+  }
+  .chip b{ color:#bfffee; font-weight:600; }
+  .analysis-body{
+    line-height:1.75;
+    color: rgba(214,255,249,0.94);
+    font-size:14.5px;
+  }
+  .analysis-body h3{
+    font-family: Orbitron, sans-serif;
+    color:#b9fff8;
+    margin:18px 0 10px;
+    font-size:16px;
+    letter-spacing:.4px;
+  }
+  .analysis-body ul{ margin:10px 0 10px 18px; }
+  .analysis-body li{ margin:6px 0; }
+
+  .quote{
+    margin:14px 0;
+    padding:14px;
+    border-radius:12px;
+    border:1px dashed rgba(0,255,200,0.25);
+    background: rgba(0,0,0,0.24);
+    font-size:14px;
+    color:#d9fff8;
+  }
+  .quote i{ color:#a8ffee; }
+  .sig{
+    margin-top:14px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+    padding-top:12px;
+    border-top:1px solid rgba(255,255,255,0.10);
+    opacity:.95;
+    font-size:12.5px;
+  }
+  .sig .name{
+    font-family: Orbitron, sans-serif;
+    color:#8fffe1;
+    letter-spacing:.6px;
+  }
+  .sig a{
+    color:#7fffe1;
+    text-decoration:none;
+    border-bottom:1px dotted rgba(127,255,225,0.45);
+  }
+
+  /* LAB */
+  .lab{
+    margin-top:16px;
+    padding:14px;
+    border-radius:14px;
+    border:1px solid rgba(0,255,200,0.18);
+    background: rgba(0,0,0,0.22);
+    box-shadow: 0 0 35px rgba(0,255,200,0.06);
+  }
+  .lab-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .lab-title{
+    font-family: Orbitron, sans-serif;
+    color:#b9fff8;
+    letter-spacing:.6px;
+    font-size:14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .lab-title small{
+    opacity:.82;
+    font-family: Inter, sans-serif;
+    letter-spacing:0;
+    font-size:12px;
+  }
+  .lab-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+  .pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    font-size:12px;
+    opacity:.95;
+    user-select:none;
+  }
+  .btn{
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid rgba(0,255,200,0.25);
+    background: rgba(0,255,200,0.10);
+    color:#bfffee;
+    cursor:pointer;
+    transition:.18s;
+    font-size:12px;
+    user-select:none;
+  }
+  .btn:hover{
+    transform: translateY(-1px);
+    background: rgba(0,255,200,0.18);
+    border-color: rgba(0,255,200,0.45);
+  }
+  .lab-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+    align-items:start;
+  }
+  .lab-card{
+    padding:12px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.05);
+  }
+  .lab-card h3{
+    margin:0 0 8px 0;
+    font-family: Orbitron, sans-serif;
+    color:#8fffe1;
+    font-size:14px;
+    letter-spacing:.4px;
+  }
+  .lab-card p{
+    margin:8px 0;
+    font-size:13px;
+    opacity:.9;
+    line-height:1.55;
+  }
+  .lab-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin:10px 0;
+  }
+  .lab-row label{
+    font-size:12.5px;
+    opacity:.88;
+    min-width:190px;
+  }
+  .lab-row input[type="range"]{ width:280px; max-width:100%; }
+  .lab-val{
+    font-family: Orbitron, sans-serif;
+    color:#8fffe1;
+    font-size:12px;
+    opacity:.95;
+  }
+  .chipset{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:8px;
+  }
+  .schip{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border-radius:999px;
+    border:1px solid rgba(0,255,200,0.22);
+    background: rgba(0,255,200,0.07);
+    font-size:12px;
+    cursor:pointer;
+    user-select:none;
+    transition:.18s;
+    color:#cffff6;
+  }
+  .schip:hover{
+    transform: translateY(-1px);
+    background: rgba(0,255,200,0.14);
+    border-color: rgba(0,255,200,0.45);
+  }
+  .schip[data-active="true"]{
+    background: rgba(0,255,200,0.22);
+    border-color: rgba(0,255,200,0.65);
+    color:#0b1714;
+  }
+
+  .heatmap{
+    display:grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap:10px;
+    margin-top:10px;
+  }
+  .hcell{
+    position:relative;
+    border-radius:12px;
+    padding:10px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(0,0,0,0.22);
+    cursor:pointer;
+    overflow:hidden;
+    min-height:78px;
+    transition:.18s;
+  }
+  .hcell:hover{ transform: translateY(-1px); border-color: rgba(0,255,200,0.35); }
+  .hcell b{
+    display:block;
+    font-size:12px;
+    color:#bfffee;
+    margin-bottom:6px;
+  }
+  .hcell small{
+    display:block;
+    font-size:11.5px;
+    opacity:.86;
+    line-height:1.3;
+  }
+  .hbar{
+    height:10px;
+    border-radius:999px;
+    background: rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.12);
+    overflow:hidden;
+    margin-top:10px;
+  }
+  .hbar i{
+    display:block;
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg, rgba(0,255,200,0.18), rgba(0,255,200,0.85));
+    box-shadow: 0 0 18px rgba(0,255,200,0.18);
+  }
+  .hmeta{
+    margin-top:8px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    font-size:11.5px;
+    opacity:.88;
+    flex-wrap:wrap;
+  }
+  .hmeta span{ font-family: Orbitron, sans-serif; color:#a8ffee; opacity:.92; }
+
+  .kbd{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:9px 10px;
+    border-radius:12px;
+    background: rgba(0,0,0,0.28);
+    border:1px solid rgba(0,255,200,0.18);
+    font-size:12px;
+    opacity:.92;
+    user-select:none;
+  }
+  .lab-note{
+    margin-top:10px;
+    font-size:12px;
+    opacity:.82;
+    line-height:1.5;
+  }
+
+  /* LAB OVERLAY */
+  .lab-overlay{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:1998;
+    background: radial-gradient(circle at center, rgba(0,0,0,0.75), rgba(0,0,0,0.92));
+    backdrop-filter: blur(10px) brightness(0.62);
+    padding:16px;
+    color:#e7fff8;
+  }
+  .lab-modal{
+    position:relative;
+    width: min(980px, 96vw);
+    max-height: min(86vh, 820px);
+    overflow:auto;
+    border-radius:16px;
+    border:1px solid rgba(0,255,200,0.38);
+    background: rgba(0,0,0,0.78);
+    box-shadow:0 0 65px rgba(0,255,200,0.16);
+  }
+  .lab-modal::before{
+    content:"";
+    position:absolute; inset:-2px;
+    background:
+      radial-gradient(circle at 18% 18%, rgba(0,255,200,0.22), transparent 58%),
+      radial-gradient(circle at 86% 22%, rgba(0,185,255,0.14), transparent 60%),
+      radial-gradient(circle at 42% 92%, rgba(190,0,255,0.08), transparent 62%);
+    filter: blur(16px);
+    opacity:.92;
+    z-index:0;
+    pointer-events:none;
+  }
+  .lab-modal-inner{ position:relative; z-index:1; padding:18px; }
+  .lab-modal-top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .lab-modal-top h3{
+    margin:0;
+    font-family: Orbitron, sans-serif;
+    color:#8fffe1;
+    letter-spacing:.6px;
+    font-size:16px;
+    text-shadow: 0 0 8px rgba(0,255,200,0.18);
+    line-height:1.25;
+  }
+  .xbtn{
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color:#d3f8ff;
+    cursor:pointer;
+    transition:.18s;
+    font-size:12px;
+    user-select:none;
+  }
+  .xbtn:hover{
+    transform: translateY(-1px);
+    border-color: rgba(0,255,200,0.35);
+    background: rgba(0,255,200,0.10);
+  }
+  .tabs{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin:10px 0 14px;
+  }
+  .tab{
+    padding:9px 10px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color:#bfffee;
+    cursor:pointer;
+    font-size:12px;
+    opacity:.92;
+    user-select:none;
+    transition:.18s;
+  }
+  .tab:hover{ transform: translateY(-1px); }
+  .tab[data-active="true"]{
+    border-color: rgba(0,255,200,0.55);
+    background: rgba(0,255,200,0.18);
+    color:#0b1714;
+    opacity:1;
+  }
+  .tpanel{ display:none; }
+  .tpanel[data-active="true"]{ display:block; }
+
+  .two{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+    align-items:start;
+  }
+  .klist{
+    margin:0;
+    padding-left:18px;
+    opacity:.95;
+    line-height:1.55;
+    font-size:13px;
+  }
+  .klist li{ margin:6px 0; }
+  .codebox{
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(0,255,200,0.18);
+    border-radius:12px;
+    padding:12px;
+    font-size:12px;
+    line-height:1.55;
+    overflow:auto;
+    white-space: pre-wrap;
+  }
+  .codebox b{ color:#bfffee; }
+  .link-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:10px;
+  }
+  .alink{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid rgba(0,255,200,0.25);
+    background: rgba(0,255,200,0.10);
+    color:#bfffee;
+    text-decoration:none;
+    font-size:12px;
+    transition:.18s;
+  }
+  .alink:hover{
+    transform: translateY(-1px);
+    background: rgba(0,255,200,0.18);
+    border-color: rgba(0,255,200,0.45);
+  }
+  .badge2{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:7px 10px;
+    border-radius:999px;
+    border:1px solid rgba(0,255,200,0.22);
+    background: rgba(0,255,200,0.08);
+    color:#a8ffee;
+    font-size:12px;
+    user-select:none;
+  }
+
+  /* QUIZ OVERLAY */
+  .quiz-overlay{
+    position:fixed;
+    top:0; left:0;
+    width:100%;
+    height:100%;
+    backdrop-filter: blur(10px) brightness(0.55);
+    background: radial-gradient(circle at center, rgba(0,0,0,0.75), rgba(0,0,0,0.92));
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:2001;
+    color:#e7fff8;
+    padding:16px;
+  }
+  .quiz-box{
+    position:relative;
+    background: rgba(0,0,0,0.78);
+    border: 1px solid rgba(0,255,200,0.42);
+    border-radius:14px;
+    padding:26px;
+    max-width:720px;
+    width: min(720px, 92vw);
+    box-shadow: 0 0 55px rgba(0,255,200,0.18);
+    overflow:hidden;
+  }
+  .quiz-box:before{
+    content:"";
+    position:absolute; inset:-2px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0,255,200,0.28), transparent 50%),
+      radial-gradient(circle at 80% 30%, rgba(0,185,255,0.18), transparent 55%),
+      radial-gradient(circle at 40% 90%, rgba(190,0,255,0.10), transparent 55%);
+    filter: blur(14px);
+    opacity:.9;
+    z-index:0;
+  }
+  .quiz-ui{ position:relative; z-index:1; }
+  .quiz-topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+  }
+  .quiz-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family: Orbitron, sans-serif;
+    letter-spacing:.8px;
+    font-size:12px;
+    padding:7px 10px;
+    border-radius:999px;
+    border:1px solid rgba(0,255,200,0.35);
+    background: rgba(0,255,200,0.08);
+    color:#a8ffee;
+    user-select:none;
+  }
+  .quiz-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:7px 10px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    font-size:12px;
+    opacity:.95;
+    user-select:none;
+  }
+  .quiz-box h3{
+    margin:10px 0 14px 0;
+    font-family: Orbitron, sans-serif;
+    font-size:20px;
+    color:#8fffe1;
+    text-shadow: 0 0 8px #00ffd2;
+    line-height:1.35;
+  }
+  .quiz-sub{
+    font-size:13px;
+    opacity:.8;
+    line-height:1.55;
+    margin-top:-4px;
+    margin-bottom:14px;
+  }
+  .quiz-options button{
+    display:block;
+    width:100%;
+    padding:12px 14px;
+    margin:10px 0;
+    background: rgba(0,255,200,0.12);
+    border:1px solid rgba(0,255,200,0.28);
+    border-radius:10px;
+    color: var(--text);
+    font-size:15px;
+    cursor:pointer;
+    transition:.18s;
+    text-align:left;
+  }
+  .quiz-options button:hover{
+    transform: translateY(-1px);
+    background: rgba(0,255,200,0.22);
+    border-color: rgba(0,255,200,0.45);
+  }
+  .quiz-progress{
+    margin-top:12px;
+    font-size:13px;
+    opacity:.85;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .bar{
+    height:10px;
+    border-radius:999px;
+    background: rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.12);
+    overflow:hidden;
+    flex:1;
+    min-width: 220px;
+  }
+  .bar > i{
+    display:block;
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg, rgba(0,255,200,0.2), rgba(0,255,200,0.85));
+    box-shadow: 0 0 20px rgba(0,255,200,0.25);
+  }
+  .quiz-hint{
+    margin-top:14px;
+    padding:12px;
+    border-radius:10px;
+    border:1px dashed rgba(0,255,200,0.28);
+    background: rgba(0,0,0,0.28);
+    font-size:13px;
+    opacity:.92;
+    line-height:1.55;
+  }
+  .quiz-hint a{ color:#7fffe1; text-decoration:none; }
+  .repo-promo{
+    margin-top:15px;
+    padding:10px;
+    border-radius:8px;
+    background: rgba(255,87,87,0.15);
+    border: 1px solid rgba(255,87,87,0.4);
+    color:#ffcccc;
+    font-size:12px;
+    text-align:center;
+  }
+  .repo-promo a{
+    color:#fff;
+    font-weight:700;
+    text-decoration: underline;
+  }
+
+  /* LOTR GATE OVERLAY */
+  .gate-overlay{
+    position:fixed; inset:0;
+    z-index:2002;
+    background:#000;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    font-family:'Cinzel', serif;
+    color:#4ff;
+    text-align:center;
+    transition: opacity 1s ease;
+    padding:16px;
+  }
+  .gate-arch{
+    width:300px;
+    height:450px;
+    border:4px solid rgba(0,255,230,0.3);
+    border-bottom:none;
+    border-radius:150px 150px 0 0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 0 40px rgba(0,255,230,0.1), inset 0 0 40px rgba(0,255,230,0.1);
+    background: radial-gradient(circle at center, rgba(0,20,30,0.8), #000);
+    margin-bottom:30px;
+    position:relative;
+  }
+  .gate-arch::before{
+    content:"Ennyn Durin Aran Moria";
+    position:absolute;
+    top:-60px;
+    font-size:18px;
+    letter-spacing:3px;
+    color:#8fffe1;
+    text-shadow:0 0 10px #0ff;
+    opacity:0.8;
+  }
+  .gate-arch::after{
+    content:"Pedo Mellon a Minno";
+    position:absolute;
+    top:-30px;
+    font-size:14px;
+    letter-spacing:2px;
+    color:#5ff;
+    opacity:0.6;
+  }
+  .runes{
+    font-size:40px;
+    margin-bottom:20px;
+    text-shadow: 0 0 15px #0ff;
+    animation: pulseGlow 3s infinite alternate;
+  }
+  .gate-input{
+    background:transparent;
+    border:none;
+    border-bottom:2px solid #0ff;
+    color:#fff;
+    font-family:'Cinzel', serif;
+    font-size:24px;
+    text-align:center;
+    padding:10px;
+    width:220px;
+    outline:none;
+    margin-top:20px;
+    text-transform: capitalize;
+  }
+  .gate-input::placeholder{ color: rgba(0,255,255,0.3); }
+  .gate-btn{
+    margin-top:20px;
+    padding:10px 30px;
+    border:1px solid #0ff;
+    background: rgba(0,255,255,0.1);
+    color:#0ff;
+    font-family:'Cinzel', serif;
+    cursor:pointer;
+    transition:.3s;
+    font-size:16px;
+    border-radius: 10px;
+  }
+  .gate-btn:hover{
+    background: rgba(0,255,255,0.3);
+    box-shadow: 0 0 20px #0ff;
+    transform: translateY(-1px);
+  }
+  @keyframes pulseGlow{
+    from{ text-shadow:0 0 10px #0ff, 0 0 20px #0ff; opacity:0.8; }
+    to{ text-shadow:0 0 20px #0ff, 0 0 40px #0ff; opacity:1; }
+  }
+
+  footer{
+    text-align:center;
+    padding:30px;
+    font-size:14px;
+    opacity:.90;
+    color:#aafff4;
+  }
+  footer a{ color:#7fffe1; text-decoration:none; }
+
+  /* responsive */
+  @media (max-width: 920px){
+    .kpi-row{ grid-template-columns: 1fr 1fr; }
+    .grid2{ grid-template-columns: 1fr; }
+    #globeContainer{ height:420px; }
+    .globe-wrap{ min-height:420px; }
+    .lab-grid{ grid-template-columns: 1fr; }
+    .heatmap{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .two{ grid-template-columns: 1fr; }
+    .metric-box{ grid-template-columns: 1fr; }
+    header h1{ font-size: 34px; }
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script>
+</head>
+
+<body class="locked">
+  <div class="matrix-bg"></div>
+
+  <!-- LOTR GATE -->
+  <div class="gate-overlay" id="gateOverlay" aria-hidden="false">
+    <div class="gate-arch">
+      <div class="runes">✧ ☾ ✧</div>
+      <div style="font-size:12px; opacity:.7; margin-top:auto; margin-bottom:30px;">Speak, Friend, and Enter</div>
+    </div>
+    <div style="position:relative; z-index:2;">
+      <input type="text" id="gatePass" class="gate-input" placeholder="Say the word..." autocomplete="off">
+      <br>
+      <button class="gate-btn" id="gateBtn">SPEAK</button>
+      <div id="gateMsg" style="color:#ff6f6f; margin-top:10px; font-size:14px; height:20px;"></div>
+      <div style="margin-top:14px; font-size:12px; opacity:.75; max-width:520px; line-height:1.55;">
+        İpucu: Kapı parolası “arkadaş” anlamına gelir. (LOTR sevenler bilir.)
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ OVERLAY -->
+  <div class="quiz-overlay" id="quizOverlay" aria-hidden="true">
+    <div class="quiz-box" id="quizBox">
+      <div class="quiz-ui">
+        <div class="quiz-topbar">
+          <div class="quiz-badge">🧠 Giriş Kapısı • QUIZ GATE</div>
+          <div class="quiz-pill">🔗 <span>LinkedIn</span> • <span>AI'Han</span></div>
+        </div>
+
+        <h3 id="quizQuestion">Quiz yükleniyor...</h3>
+        <div class="quiz-sub">
+          Portal arkada “filigran” gibi görünür; içeriğe erişmek için <b id="quizTotalLabel">10</b> sorunun <b>tamamını</b> doğru bilmek şart. 😈
+        </div>
+
+        <div class="quiz-options" id="quizOptions"></div>
+
+        <div class="quiz-progress">
+          <span id="quizProgress">0 / 10</span>
+          <div class="bar"><i id="quizBar"></i></div>
+          <span id="quizLives">Hata: 0</span>
+        </div>
+
+        <div class="repo-promo" id="repoPromo" style="display:none;">
+          Python soruları zor mu geldi? 🐍<br>
+          Repo: <a href="https://github.com/ayhanbzkrt/python-data-analysis-data-visualization" target="_blank" rel="noopener">github.com/ayhanbzkrt/python-data-analysis-data-visualization</a>
+        </div>
+
+        <div class="quiz-hint">
+          İpucu: Ayhan Bozkurt’u keşfetmek için bağlantı burada →
+          <a href="https://www.linkedin.com/in/ayhanbozkurt/" target="_blank" rel="noopener">linkedin.com/in/ayhanbozkurt</a>
+          <br><small>Not: Yanlışta başa sarmıyoruz; ama <b>girişi açmak için hepsi doğru</b>.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAB OVERLAY -->
+  <div class="lab-overlay" id="labOverlay" aria-hidden="true">
+    <div class="lab-modal" role="dialog" aria-modal="true">
+      <div class="lab-modal-inner">
+        <div class="lab-modal-top">
+          <div>
+            <div class="badge2" id="labBadge">🧪 Lab</div>
+            <h3 id="labTitle">Lab başlığı…</h3>
+            <div style="font-size:12.5px;opacity:.86;line-height:1.55;margin-top:8px" id="labSubtitle">Alt açıklama…</div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <span class="pill" id="labMeta">TR/EN • Interactive</span>
+            <button class="xbtn" id="labCloseBtn">✖ Kapat / Close</button>
+          </div>
+        </div>
+
+        <div class="tabs" id="labTabs"></div>
+        <div id="labPanels"></div>
+
+        <div style="margin-top:14px; font-size:12px; opacity:.80; line-height:1.5">
+          Not / Note: Bu lab; “AI hızlandırır”, “insan doğrular + yön verir + etik/kurumsal çerçeveyi kurar” dengesini öğretmek için tasarlandı.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="appRoot">
+    <header>
+      <h1>LIBRARY ICEBERG INDEX</h1>
+      <p>
+        Kütüphanecilik ve Information Studies alanında yapay zekânın etkisini; görev bazlı teknik yapılabilirlik (Iceberg yaklaşımı) üzerinden
+        <b>simülasyon</b> ve <b>öğretici modüllerle</b> göstermek için tasarlanmış interaktif portal.
+        <br>🎯 Amaç: “Suyun üstü” + “suyun altı” etkisini görünür kılmak.
+      </p>
+    </header>
+
+    <div class="container">
+
+      <!-- PANEL 1 -->
+      <div class="panel">
+        <h2>Genel AI Exposure Skorları (Kütüphanecilik)</h2>
+
+        <div class="metric-box">
+          <div class="metric"><label>AI Exposure</label><span>52%</span></div>
+          <div class="metric"><label>Automation Risk</label><span>31%</span></div>
+          <div class="metric"><label>Human Advantage</label><span>69%</span></div>
+        </div>
+
+        <canvas id="chart" height="120"></canvas>
+      </div>
+
+      <!-- 3D GLOBE -->
+      <div class="panel">
+        <h2>3D Kütüphane Küresi (Net & Anlaşılır)</h2>
+        <div class="globe-tipline">
+          🖱 Sürükle: döndür • 🖲 Kaydır: yakın/uzak • 🎯 Düğmeler: konuma odaklan • ✨ Noktaların üstüne gel: bilgi • 🖱 Noktaya tıkla: kart
+        </div>
+
+        <div class="globe-wrap">
+          <div id="globeContainer"></div>
+
+          <div class="globe-tooltip" id="globeTooltip">
+            <b>Hazır:</b> 3D Dünya yüklendiğinde iki kütüphane işaretini göreceksin.
+            <small>İşaretler: “Millet Kütüphanesi (Beştepe)” • “Rami Kütüphanesi (Eyüpsultan)”</small>
+          </div>
+
+          <div class="globe-hud">
+            <div class="globe-chip">
+              <b>İpucu:</b> İşaretler parlak “enerji beacon” gibi yanar.<br>
+              <span style="opacity:.85">Tıkla → bilgi kartı + hızlı linkler.</span>
+            </div>
+            <div class="globe-actions">
+              <button class="gbtn" onclick="globeFocus('millet')">🎯 Millet Kütüphanesi</button>
+              <button class="gbtn" onclick="globeFocus('rami')">🎯 Rami Kütüphanesi</button>
+              <button class="gbtn" onclick="globeToggleAuto()">🌀 Auto-Rotate</button>
+              <button class="gbtn" onclick="globeReset()">↺ Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="globe-card" id="globeInfoCard">
+          <h3>Seçili Nokta: —</h3>
+          <div class="meta">İşaret seçmek için küre üzerindeki enerji noktalarına tıkla.</div>
+          <div class="links"></div>
+          <div class="globe-warn" id="globeWarn"></div>
+        </div>
+      </div>
+
+      <!-- FULL ANALYSIS -->
+      <div class="panel analysis-hero" id="icebergAnalysis">
+        <div class="analysis-meta">
+          <span class="chip">🧊 <b>MIT Project Iceberg</b></span>
+          <span class="chip">📊 Simülasyon • Beceri-merkezli ölçüm</span>
+          <span class="chip">🌊 “Görünmeyen büyük dalga”</span>
+        </div>
+
+        <h2 class="analysis-title">MIT Project Iceberg: Yapay Zekâ Çağında Görünmeyen Büyük Dalgayı Ortaya Çıkaran Simülasyon</h2>
+        <div class="analysis-sub">
+          Dijital dönüşümün en hızlı çağlarından birinde yaşıyoruz. Fakat gündemdeki tartışmalar çoğu zaman aynı sorunun etrafında dönüyor:
+          <b>“Yapay zekâ hangi işleri ortadan kaldıracak?”</b>
+        </div>
+
+        <div class="analysis-body">
+          <div class="quote">
+            MIT’nin Project Iceberg çalışması bu soruya alışılmışın dışında bir bakış açısı getiriyor:
+            <br><i>“Asıl tehlike, suyun üstünde görünen değil; altta saklı olan devasa bölüm.”</i>
+          </div>
+
+          Yapay zekânın iş gücüne etkisinin yalnızca küçük bir kısmı görünür durumda. Geri kalan dev kütle — tıpkı bir buzdağının suyun altında kalan kısmı gibi —
+          henüz fark edilmeyen, sistematik olarak ölçülmeyen görevlerden oluşuyor.
+          <br><br>
+          İşte <b>Project Iceberg</b> tam olarak bu “görünmeyen” etkiyi ölçmek için tasarlanmış dev bir simülasyon.
+
+          <h3>🔍 Project Iceberg Nedir?</h3>
+          MIT ekibi, Oak Ridge National Laboratory iş birliğiyle, ABD iş gücünü temsil eden <b>151 milyon</b> çalışanın görevlerini ve becerilerini modelleyen devasa bir “yapay toplum” simülasyonu geliştiriyor.
+          <br><br>
+          Bu simülasyon:
+          <ul>
+            <li><b>923</b> meslek</li>
+            <li><b>32.000+</b> görev</li>
+            <li><b>3.000+</b> bölge</li>
+            <li><b>Trilyonlarca</b> etkileşim</li>
+          </ul>
+          üzerine inşa edilmiş durumda. Hedefi ise şudur:
+          <br><br>
+          <b>Yapay zekâ sistemlerinin şu anda teknik olarak yerine getirebildiği becerilerin toplam ekonomik değerini ölçmek.</b>
+          <br>
+          Buna <b>Iceberg Index</b> adı veriliyor.
+
+          <h3>🧊 Iceberg Index Neyi Ölçüyor?</h3>
+          MIT’nin bulgularına göre:
+          <ul>
+            <li>Toplam iş gücü ücret değerinin <b>%11.7</b>’si, yapay zekâ ile <b>bugün</b> yapılabilir durumda.</li>
+            <li>Bu, yıllık yaklaşık <b>1.2 trilyon dolar</b> mertebesinde bir görev değerine karşılık gelir.</li>
+            <li>Kamusal algıda görünen “yüzey” sinyalinin ölçeği ~<b>%2.2</b> iken, geri kalan büyük bölüm “suyun altında” birikir.</li>
+          </ul>
+
+          <div class="quote"><i>“Yapay zekânın iş dünyasına etkisi gelecekte değil; şu anda gerçekleşiyor. Ve en büyük dalga, henüz yüzeye çıkmadı.”</i></div>
+
+          <div class="note">
+            Resmi kaynak: <a href="https://iceberg.mit.edu" target="_blank" rel="noopener" style="color:#7fffe1; text-decoration:none;">iceberg.mit.edu</a>
+          </div>
+
+          <div class="sig">
+            <div>✍️ <span class="name">Ayhan Bozkurt</span></div>
+            <div>🔗 <a href="https://www.linkedin.com/in/ayhanbozkurt/" target="_blank" rel="noopener">LinkedIn</a></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROLE SELECTOR -->
+      <div class="panel">
+        <h2>Rolünü Seç – AI Etki Simülasyonu</h2>
+        <select id="roleSelect" class="select-box" onchange="updateRole()">
+          <option value="student">🎓 Öğrenci</option>
+          <option value="librarian">📚 Kütüphaneci</option>
+          <option value="digital">💾 Dijital Arşivci</option>
+          <option value="metadata">🗂 Metadata Uzmanı</option>
+          <option value="community">🤝 Topluluk Kütüphanecisi</option>
+        </select>
+        <div id="roleResult"></div>
+        <div id="aiAdvisorBox" style="margin-top:15px;"></div>
+
+        <div class="lab" id="roleLab">
+          <div class="lab-head">
+            <div class="lab-title">🧪 Role Lab • Günlük Akış + Araç Kutusu <small>TR/EN: Role workflow + toolbox</small></div>
+            <div class="lab-actions">
+              <span class="pill">🧩 Workflow Builder</span>
+              <button class="btn" onclick="openRoleLab()">⚡ Lab'ı Aç / Open</button>
+            </div>
+          </div>
+          <div style="font-size:13px;opacity:.9;line-height:1.55">
+            Rol seçimini “sadece metin” olmaktan çıkarıp <b>iş akışı</b> ve <b>araç yığını (open-source)</b> ile eşleştirir.
+            Seçtiğin role göre: görev parçalama → AI prototip → insan kontrol noktaları → ölçüm.
+            <br><span style="opacity:.85">Tip: Role göre “AI olgunluğu” ve “etik/kurumsal sıkılık” parametreleriyle farklı sonuçlar üret.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SKILL MAP + HEATMAP LAB -->
+      <div class="panel">
+        <h2>AI Heatmap – Beceriler Haritası</h2>
+
+        <div class="skill-block skill-high">
+          <h3>🧠 Teknik Beceriler</h3>
+          Metadata, Bilgi Erişimi, OCR, Dijital Koleksiyon
+        </div><br>
+
+        <div class="skill-block skill-low">
+          <h3>🤝 İnsan Becerileri</h3>
+          Danışma, Eğitim, İletişim, Topluluk
+        </div><br>
+
+        <div class="skill-block skill-mid">
+          <h3>🏛 Kurumsal & Etik</h3>
+          Politika, telif, etik, bağlam analizi
+        </div>
+
+        <div class="lab" id="heatmapLab">
+          <div class="lab-head">
+            <div class="lab-title">🧪 Heatmap Lab • Beceri-Çözüm Haritası <small>TR/EN: Skills → Tools → Controls</small></div>
+            <div class="lab-actions">
+              <span class="pill">🎛 Parametrik Sim</span>
+              <span class="pill">📍 Tıkla → Detay</span>
+            </div>
+          </div>
+
+          <div class="lab-grid">
+            <div class="lab-card">
+              <h3>1) Sim Parametreleri (TR/EN)</h3>
+
+              <div class="lab-row">
+                <label>AI Olgunluğu / AI Maturity:</label>
+                <input id="hmMaturity" type="range" min="0" max="100" value="62">
+                <span class="lab-val" id="hmMaturityVal">62</span>
+              </div>
+
+              <div class="lab-row">
+                <label>Politika Sıkılığı / Policy Strictness:</label>
+                <input id="hmGovern" type="range" min="0" max="100" value="55">
+                <span class="lab-val" id="hmGovernVal">55</span>
+              </div>
+
+              <div class="lab-row">
+                <label>Veri Hassasiyeti / Data Sensitivity:</label>
+                <input id="hmPrivacy" type="range" min="0" max="100" value="60">
+                <span class="lab-val" id="hmPrivacyVal">60</span>
+              </div>
+
+              <div class="lab-row">
+                <label>Use-case / Senaryo:</label>
+                <select id="hmScenario" class="select-box" style="margin:0; max-width:360px;">
+                  <option value="public">🌐 Kamusal Erişim / Public Access</option>
+                  <option value="academic">🎓 Akademik Araştırma / Academic Research</option>
+                  <option value="children">🧒 Çocuk/Eğitim / Children & Education</option>
+                  <option value="archive">🗄 Arşiv/Telif / Archive & Rights</option>
+                </select>
+              </div>
+
+              <div class="chipset" id="hmClusterChips"></div>
+
+              <div class="lab-note">
+                Okuma: Bu simülasyon <b>teknik yapılabilirliği</b> (AI capability) + <b>kurumsal kısıtları</b> (governance/privacy) birlikte düşünür.
+                <br><span class="kbd">💡 Kural / Rule:</span> AI olgunluğu yükselse bile “etik/telif/gizlilik” dar boğazları sonucu sınırlar.
+              </div>
+            </div>
+
+            <div class="lab-card">
+              <h3>2) Heatmap (Tıkla → Lab)</h3>
+              <div style="font-size:12.5px;opacity:.86;line-height:1.5">
+                Hücre: <b>AI yapılabilirlik</b> (sim hızlandırır) + <b>insan kaldıraç</b> (doğrulama/bağlam/iletişim).
+                <br>Click any cell → “Breakdown + Tools + Controls + Mini-exercise”.
+              </div>
+
+              <div class="heatmap" id="hmGrid"></div>
+
+              <div style="margin-top:12px;">
+                <canvas id="hmChart" height="140"></canvas>
+              </div>
+
+              <div class="lab-note">
+                <span class="kbd">📌 TR:</span> Daha “yüksek” AI yapılabilirlik = otomatikleşir demek değil, doğru tasarlanırsa “insan kapasitesi artar”.
+                <br><span class="kbd">📌 EN:</span> Higher feasibility ≠ full automation; it means better augmentation if you add the right human controls.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROLE EXPLORER -->
+      <div class="panel">
+        <h2>Kütüphaneci Rol Keşfi</h2>
+        <div class="role-list">
+          <button onclick="showRole('ref')">📘 Referans Kütüphanecisi</button>
+          <button onclick="showRole('meta')">🗂 Metadata Uzmanı</button>
+          <button onclick="showRole('dig')">💾 Dijital Arşivci</button>
+          <button onclick="showRole('edu')">🎓 Eğitmen</button>
+          <button onclick="showRole('comm')">🤝 Topluluk Kütüphanecisi</button>
+        </div>
+        <div id="roleDetail"></div>
+
+        <div class="lab">
+          <div class="lab-head">
+            <div class="lab-title">🧪 Mini Labs • Role-based Prototypes <small>TR/EN: quick labs</small></div>
+            <div class="lab-actions">
+              <button class="btn" onclick="openQuickLab('metadata_pipeline')">🗂 Metadata Pipeline Lab</button>
+              <button class="btn" onclick="openQuickLab('ocr_qa')">🔍 OCR + QA Lab</button>
+              <button class="btn" onclick="openQuickLab('reference_rag')">📘 Reference (RAG) Lab</button>
+              <button class="btn" onclick="openQuickLab('community_program')">🤝 Community Program Lab</button>
+            </div>
+          </div>
+          <div style="font-size:13px;opacity:.9;line-height:1.55">
+            Bu mini lab’ler; “3 adımda prototip” (girdi → işlem → kontrol) formatındadır.
+            Her lab: <b>Open-source araçlar</b> + <b>kontrol listesi</b> + <b>mini görev</b> verir.
+          </div>
+        </div>
+      </div>
+
+      <!-- TASK ANALYSIS -->
+      <div class="panel">
+        <h2>Görev Analizi – Iceberg Metoduna Göre</h2>
+
+        <ul class="task-list">
+          <li onclick="openTaskLab('reference_services')">
+            📘 <b>Referans Hizmetleri → %28 AI yapılabilirlik</b>
+            <div class="task-desc">AI temel sorguları çözer, karmaşık araştırma danışmanlığı ve kullanıcı bağlamı insanda kalır.</div>
+          </li>
+          <li onclick="openTaskLab('collection_selection')">
+            📚 <b>Kaynak Seçimi → %17 AI yapılabilirlik</b>
+            <div class="task-desc">AI veri analizi yapabilir; kültürel bağlam, kurum politikası ve etik değerlendirme insan uzmanlığı ister.</div>
+          </li>
+          <li onclick="openTaskLab('info_access')">
+            🔎 <b>Bilgi Erişimi → %63 AI yapılabilirlik</b>
+            <div class="task-desc">Semantik arama + sorgu yorumlama güçlüdür; nihai yönlendirme ve güvenilirlik muhakemesi insanda.</div>
+          </li>
+          <li onclick="openTaskLab('metadata_catalog')">
+            🗂 <b>Kataloglama / Metadata → %48 AI yapılabilirlik</b>
+            <div class="task-desc">AI konu başlığı/alan önerir; doğrulama, otorite kontrolü ve kalite güvencesi insan gerektirir.</div>
+          </li>
+          <li onclick="openTaskLab('user_training')">
+            👥 <b>Kullanıcı Eğitimleri → %14 AI yapılabilirlik</b>
+            <div class="task-desc">AI materyal üretiminde yardımcıdır; pedagojik etkileşim, sınıf yönetimi ve kritik okuryazarlık insana dayalıdır.</div>
+          </li>
+          <li onclick="openTaskLab('digital_collections')">
+            📖 <b>Dijital Koleksiyon Yönetimi → %55 AI yapılabilirlik</b>
+            <div class="task-desc">OCR, otomatik etiketleme, sınıflandırma güçlüdür; telif, gizlilik, saklama stratejisi insanla yönetilir.</div>
+          </li>
+          <li onclick="openTaskLab('user_support')">
+            🎧 <b>Kullanıcı Destek → %35 AI yapılabilirlik</b>
+            <div class="task-desc">Chatbotlar rutin sorularda iyi; karmaşık istek ve duygusal/bağlamsal destek insanda kalır.</div>
+          </li>
+        </ul>
+
+        <div class="lab">
+          <div class="lab-head">
+            <div class="lab-title">🧪 Task Labs • Tıkla → Breakdown + Prototype + Controls <small>TR/EN: task breakdown</small></div>
+            <div class="lab-actions">
+              <span class="pill">📌 “Surface vs Hidden”</span>
+              <span class="pill">✅ Kontrol Noktaları</span>
+              <span class="pill">🧰 Open-source toolbox</span>
+            </div>
+          </div>
+          <div style="font-size:13px;opacity:.9;line-height:1.55">
+            Listeden bir göreve tıklayınca tam ekran “Lab” açılır:
+            <b>mikro-adımlar</b>, <b>AI prototip önerisi</b>, <b>insan kontrol checklist’i</b>, <b>metrikler</b> ve <b>mini-quiz</b>.
+          </div>
+        </div>
+      </div>
+
+      <!-- MIT PROJECT ICEBERG (KISA) -->
+      <div class="panel">
+        <h2>MIT Project Iceberg — “Suyun Altındaki Büyük Dalga” (Analiz)</h2>
+
+        <div class="article">
+          <div class="lead">
+            Dijital dönüşümün en hızlı çağlarından birinde yaşıyoruz. Tartışmalar genellikle “AI hangi işleri ortadan kaldıracak?” sorusunda kilitleniyor.
+            <br><b>Project Iceberg</b> ise odağı değiştiriyor: <i>“Suyun üstünde görünen küçük etki değil; altta gizlenen dev kütle.”</i>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi"><b>11.7%</b><span>Iceberg Index ortalaması (AI’nın bugün teknik olarak yapabildiği “ücret değeri” payı)</span></div>
+            <div class="kpi"><b>2.2%</b><span>Surface Index (görünür/medyada konuşulan “yüzey” etki)</span></div>
+            <div class="kpi"><b>$1.2T</b><span>Yıllık ücret değeri ölçeği (ABD için raporlanan mertebe)</span></div>
+            <div class="kpi"><b>Digital Twin</b><span>İş gücünü “beceri-merkezli” modelleyip AI ile örtüşen kısımları ölçme yaklaşımı</span></div>
+          </div>
+
+          <details class="acc" open>
+            <summary>🔍 Project Iceberg nedir?</summary>
+            <div class="in">
+              MIT ve Oak Ridge National Laboratory (ORNL) iş birliğiyle, iş gücünü <b>beceri-merkezli</b> bir “dijital ikiz” olarak modelleyip;
+              AI sistemlerinin hangi becerileri teknik olarak yerine getirebildiğini ölçmeye odaklanır.
+              <br><br>
+              Kritik nokta: Soru “kim işsiz kalacak?” değil. Soru şu:
+              <b>“Bugünün AI sistemleri, insan emeğinin hangi kısmını teknik olarak yapabilir?”</b>
+            </div>
+          </details>
+
+          <details class="acc">
+            <summary>🧊 Iceberg Index neyi ölçer?</summary>
+            <div class="in">
+              Iceberg yaklaşımı “meslek içi” mikrogörev/beceri örtüşmesine bakar:
+              <br>• <b>Occupation → Skills</b> parçalanır
+              <br>• AI’nin yapabildiği becerilerle kesişim hesaplanır
+              <br>• Sonuç: <b>Ücret değeri açısından teknik yapılabilirlik</b> (AI Exposure)
+            </div>
+          </details>
+
+          <details class="acc">
+            <summary>🧠 Neden “buzdağı” benzetmesi?</summary>
+            <div class="in">
+              “Yüzey” kısmı: çok görünen işler (metin üretimi, düzenleme, veri analizi).
+              <br><br>
+              “Alt kütle”: sessiz ama ekonomik etkisi yüksek görev kümeleri (idari raporlama, operasyon koordinasyonu, finansal rutinler, destek akışları).
+              <br><br>
+              Yani etki “bir gün” değil; <b>şimdiden</b> görev düzeyinde birikiyor.
+            </div>
+          </details>
+
+          <details class="acc">
+            <summary>🇹🇷 Türkiye için ne ifade eder?</summary>
+            <div class="in">
+              Proje ABD odaklı olsa da metodoloji evrensel:
+              Türkiye’de de idari işler, raporlama süreçleri, operasyonel ofis akışları ve bilgi erişimi gibi alanlarda otomasyon potansiyeli yüksektir.
+              <br><br>
+              Bu yüzden “AI okuryazarlığı” ve “yeniden beceri kazanma” programları stratejik zorunluluk haline geliyor.
+              <br><br>
+              Bu açıdan, AI’Han Academy gibi platformlar için Project Iceberg güçlü bir referans çerçevesidir.
+            </div>
+          </details>
+
+          <div class="mini-sim">
+            <h3>🎛 Iceberg Mini-Sim (Öğretici)</h3>
+            <div class="grid2">
+              <div>
+                <div class="sim-row">
+                  <label>Kurumsal yıllık “ücret değeri” bütçen (örnek):</label>
+                  <input id="simWage" type="range" min="10" max="500" value="120">
+                  <span class="sim-val" id="simWageVal">120M</span>
+                </div>
+                <div class="sim-row">
+                  <label>Iceberg (toplam teknik örtüşme) %:</label>
+                  <input id="simIce" type="range" min="0" max="40" value="12">
+                  <span class="sim-val" id="simIceVal">12%</span>
+                </div>
+                <div class="sim-row">
+                  <label>Surface (görünen yüzey etki) %:</label>
+                  <input id="simSurf" type="range" min="0" max="20" value="2">
+                  <span class="sim-val" id="simSurfVal">2%</span>
+                </div>
+                <div class="note">
+                  Not: Bu “tahmin” değil, kavramı öğretmek için görselleştirme.
+                  Iceberg Index, “gelecek” yerine “bugünün teknik kapasitesi” odaklıdır.
+                </div>
+              </div>
+              <div class="sim-out" id="simOut">—</div>
+            </div>
+          </div>
+
+          <div class="note">📎 Kaynak: MIT Project Iceberg resmi dokümantasyonu → <b>iceberg.mit.edu</b></div>
+        </div>
+      </div>
+
+      <!-- INSIGHT -->
+      <div class="panel">
+        <h2>AI'Han Insight</h2>
+        <p style="line-height:1.65; opacity:.92; margin:0;">
+          “Kütüphanecilik, AI çağında yok olmayan birkaç meslekten biridir; çünkü insanın kültürel hafızası ve sosyal bağ kurma kapasitesi daima merkezde kalır.”
+        </p>
+      </div>
+
+    </div>
+
+    <footer>
+      <div><b>Kaynak / Atıf:</b><br>
+        MIT & ORNL (2025). <i>Measuring Skills-centered Exposure in the AI Economy (Iceberg Index Report).</i><br>
+        iceberg.mit.edu
+        <br><span style="opacity:.85">Ek doğrulama: Rami Kütüphanesi resmi iletişim sayfası • Konum linkleri.</span>
+      </div>
+
+      <br>
+
+      <div>
+        AI'Han Academy •
+        <a href="https://www.linkedin.com/in/ayhanbozkurt/" target="_blank" rel="noopener">LinkedIn / Ayhan Bozkurt</a>
+      </div>
+    </footer>
+  </div>
+
+<script>
+/* =========================
+   0) Utils
+========================= */
+const $ = (id)=>document.getElementById(id);
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+function esc(s){ return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+
+/* =========================
+   1) LOTR Gate
+========================= */
+function checkGate(){
+  const input = $("gatePass");
+  const msg = $("gateMsg");
+  const val = (input.value || "").trim().toLowerCase();
+
+  // "mellon" base64
+  if(btoa(val) === "bWVsbG9u"){
+    const overlay = $("gateOverlay");
+    overlay.style.opacity = "0";
+    setTimeout(()=>{
+      overlay.style.display = "none";
+      overlay.setAttribute("aria-hidden", "true");
+      $("quizOverlay").style.display = "flex";
+      $("quizOverlay").setAttribute("aria-hidden","false");
+      loadQuestion();
+    }, 900);
+  }else{
+    msg.textContent = "The doors are shut. (Yanlış şifre)";
+    input.value = "";
+    input.focus();
+  }
+}
+$("gateBtn").addEventListener("click", checkGate);
+$("gatePass").addEventListener("keypress",(e)=>{ if(e.key==="Enter") checkGate(); });
+
+/* =========================
+   2) QUIZ Gate (10 soru, hepsi doğru)
+========================= */
+const quizData = [
+  { q:"Iceberg Index en doğru şekilde neyi ölçer?", options:[
+    "Bugünün AI sistemlerinin, iş gücündeki becerilerin ücret değeri açısından ne kadarını teknik olarak yapabildiğini",
+    "Kesin olarak kaç kişinin işsiz kalacağını","Sadece teknoloji şirketlerindeki işten çıkarmaları","Sadece fiziksel mesleklerin otomasyonunu"
+  ], answer:0 },
+  { q:"Project Iceberg yaklaşımında “buzdağının su altı” neyi temsil eder?", options:[
+    "Medyada az konuşulan ama otomasyona teknik olarak açık geniş görev/beceri kitlesini",
+    "Sadece sosyal medya trendlerini","Sadece yazılım geliştiricileri","Yalnızca robotik işleri"
+  ], answer:0 },
+  { q:"Portalın amacı hangisidir?", options:[
+    "“Suyun üstü” + “suyun altı” etkisini görünür kılmak (simülasyon + öğretici modüller)",
+    "Sadece grafik göstermek","Sadece 3D küre göstermek","Sadece link vermek"
+  ], answer:0 },
+  { q:"Cumhurbaşkanlığı Millet Kütüphanesi’nin şehir bilgisi hangisidir?", options:[
+    "Ankara (Beştepe)","İstanbul (Eyüp)","İzmir","Bursa"
+  ], answer:0 },
+  { q:"Rami Kütüphanesi hangi şehirde yer alır?", options:[
+    "İstanbul (Eyüpsultan)","Ankara","Konya","Antalya"
+  ], answer:0 },
+  { q:"AI kısaltması hangi İngilizce terimin karşılığıdır?", options:[
+    "Artificial Intelligence","Automated Internet","Advanced Interface","Augmented Industry"
+  ], answer:0 },
+  { q:"AI Exposure %52 ifadesi portalda hangi bölümde yer alır?", options:[
+    "Genel AI Exposure Skorları (Kütüphanecilik) panelinde",
+    "Footer’da","Sadece Lab ekranında","Gate ekranında"
+  ], answer:0 },
+  { q:"Python’da fonksiyon tanımlamak için hangi anahtar kelime kullanılır?", options:[
+    "def","function","func","define"
+  ], answer:0, tag:"python" },
+  { q:"Pandas’ta CSV okumak için doğru fonksiyon hangisidir?", options:[
+    "pd.read_csv()","pd.import_csv()","pd.load_csv()","pd.open_csv()"
+  ], answer:0, tag:"python" },
+  { q:"Matplotlib ne için kullanılır?", options:[
+    "Temel veri görselleştirme","Web sunucusu kurma","Veritabanı yönetimi","İşletim sistemi geliştirme"
+  ], answer:0, tag:"python" }
+];
+
+let currentIndex = 0;
+let wrongCount = 0;
+let currentCorrectIdx = 0;
+
+$("quizTotalLabel").textContent = String(quizData.length);
+
+function loadQuestion(){
+  const qBox = $("quizQuestion");
+  const optBox = $("quizOptions");
+  const progBox = $("quizProgress");
+  const bar = $("quizBar");
+  const lives = $("quizLives");
+  const promo = $("repoPromo");
+
+  const data = quizData[currentIndex];
+  qBox.textContent = data.q;
+
+  // shuffle options but track correct
+  const bundle = data.options.map((text, idx)=>({ text, correct: idx===data.answer }));
+  shuffle(bundle);
+  currentCorrectIdx = bundle.findIndex(x=>x.correct);
+
+  optBox.innerHTML = "";
+  bundle.forEach((item, idx)=>{
+    const btn = document.createElement("button");
+    btn.textContent = item.text;
+    btn.addEventListener("click", ()=>checkAnswer(idx, btn));
+    optBox.appendChild(btn);
+  });
+
+  progBox.textContent = `${currentIndex+1} / ${quizData.length}`;
+  lives.textContent = `Hata: ${wrongCount}`;
+  bar.style.width = Math.round((currentIndex/quizData.length)*100) + "%";
+
+  const anyPythonLeft = quizData.slice(currentIndex).some(q=>q.tag==="python");
+  promo.style.display = anyPythonLeft ? "block" : "none";
+}
+
+function flash(btn, ok){
+  btn.style.borderColor = ok ? "rgba(120,255,190,0.75)" : "rgba(255,120,120,0.75)";
+  btn.style.background  = ok ? "rgba(0,255,200,0.28)" : "rgba(255,0,0,0.18)";
+  setTimeout(()=>{ btn.style.borderColor=""; btn.style.background=""; }, 260);
+}
+
+function unlockPortal(){
+  $("quizOverlay").style.display = "none";
+  $("quizOverlay").setAttribute("aria-hidden","true");
+  document.body.classList.remove("locked");
+  // nice micro-toast without breaking UI
+  setTimeout(()=>{ alert("🎉 Tebrikler! Tüm soruları doğru cevapladınız. Portala erişiminiz açıldı!"); }, 50);
+}
+
+function checkAnswer(selected, btn){
+  const promo = $("repoPromo");
+
+  if(selected === currentCorrectIdx){
+    flash(btn, true);
+    currentIndex++;
+    if(currentIndex < quizData.length){
+      setTimeout(loadQuestion, 260);
+    }else{
+      $("quizBar").style.width = "100%";
+      setTimeout(unlockPortal, 260);
+    }
+  }else{
+    wrongCount++;
+    flash(btn, false);
+    $("quizLives").textContent = "Hata: " + wrongCount;
+
+    // pulse promo if python-tagged question (or python exists ahead)
+    promo.style.boxShadow = "0 0 15px rgba(255,87,87,0.6)";
+    promo.style.transform = "translateY(-1px)";
+    setTimeout(()=>{
+      promo.style.boxShadow = "none";
+      promo.style.transform = "";
+    }, 900);
+
+    alert("❌ Yanlış! İpucu: Bazı cevaplar sayfadaki içerik + linkler + kavram tanımlarında. Tekrar dene.");
+  }
+}
+
+/* =========================
+   3) Chart.js Radar (main)
+========================= */
+function initRadar(){
+  const ctxRadar = $("chart");
+  if(!ctxRadar) return;
+
+  new Chart(ctxRadar, {
+    type:'radar',
+    data:{
+      labels:["Metadata","Bilgi Erişimi","Kullanıcı Hizmetleri","Eğitim","Koleksiyon","Dijital Yönetim"],
+      datasets:[{
+        label:"AI Yapılabilirlik (%)",
+        data:[48,63,35,14,17,55],
+        borderColor:"#00ffc8",
+        backgroundColor:"rgba(0,255,200,0.27)",
+        borderWidth:2
+      }]
+    },
+    options:{
+      plugins:{ legend:{ labels:{ color:"rgba(210,255,248,0.92)" } } },
+      scales:{
+        r:{
+          grid:{ color:"rgba(255,255,255,0.10)" },
+          angleLines:{ color:"rgba(255,255,255,0.15)" },
+          pointLabels:{ color:"rgba(210,255,248,0.92)", font:{ size:11 } },
+          ticks:{ display:false },
+          suggestedMin:0,
+          suggestedMax:100
+        }
+      }
+    }
+  });
+}
+
+/* =========================
+   4) Iceberg mini-sim
+========================= */
+function fmtMoneyM(v){ return v.toFixed(0) + "M"; }
+function simUpdate(){
+  const wage = Number($("simWage").value);
+  const ice  = Number($("simIce").value);
+  const surf = Number($("simSurf").value);
+
+  $("simWageVal").textContent = fmtMoneyM(wage);
+  $("simIceVal").textContent  = ice + "%";
+  $("simSurfVal").textContent = surf + "%";
+
+  const icebergVal = wage * (ice/100);
+  const surfaceVal = wage * (surf/100);
+  const hiddenVal  = Math.max(0, icebergVal - surfaceVal);
+
+  $("simOut").innerHTML =
+    `<b>Ücret Değeri:</b> ${wage}M / yıl<br>
+     <b>Surface (görünen):</b> ${surfaceVal.toFixed(1)}M<br>
+     <b>Iceberg (toplam teknik):</b> ${icebergVal.toFixed(1)}M<br>
+     <b>Gizli “su altı” fark:</b> ${hiddenVal.toFixed(1)}M<br><br>
+     Yorum: Kurumlar çoğu zaman “yüzey” sinyallerini görür; asıl ölçek farkı <b>alt kütlede</b> birikir.`;
+}
+
+/* =========================
+   5) Globe (Three.js manual)
+========================= */
+let G = {
+  ready:false, auto:true,
+  scene:null, camera:null, renderer:null,
+  earthGroup:null, clouds:null, stars:null,
+  markers:[], raycaster:null, mouse:null,
+  dragging:false, lastX:0, lastY:0,
+  hovered:null, targetQuat:null, focusT:0
+};
+
+const LIBS = {
+  millet:{
+    id:"millet",
+    name:"Cumhurbaşkanlığı Millet Kütüphanesi (Beştepe)",
+    lat: 39.9299, lon: 32.8378,
+    note:"Cumhurbaşkanlığı Bulvarı • Beştepe / Ankara",
+    links:[
+      {label:"🏛 Resmi Site", url:"https://www.mk.gov.tr/"},
+      {label:"🔗 Iceberg (MIT)", url:"https://iceberg.mit.edu"},
+      {label:"🧭 Harita", url:"https://www.waze.com/tr/live-map/directions/tr/ankara/t.c.-cumhurbaskanligi-millet-kutuphanesi?to=place.ChIJn_cwLslI0xQRGriTsYnj5A0"}
+    ]
+  },
+  rami:{
+    id:"rami",
+    name:"Rami Kütüphanesi",
+    lat: 41.0427, lon: 28.9103,
+    note:"Yeni Rami Mah., Rami Kışla Cd., No: 98/1 Eyüpsultan / İstanbul",
+    links:[
+      {label:"🔗 Resmi Site", url:"https://ramikutuphanesi.gov.tr/"},
+      {label:"📍 İletişim/Adres", url:"https://ramikutuphanesi.gov.tr/tr/hakkimizda/iletisim"}
+    ]
+  }
+};
+
+function latLongToVector3(lat, lon, radius){
+  const phi = (90 - lat) * (Math.PI / 180);
+  const theta = (lon + 180) * (Math.PI / 180);
+  const x = -radius * Math.sin(phi) * Math.cos(theta);
+  const z =  radius * Math.sin(phi) * Math.sin(theta);
+  const y =  radius * Math.cos(phi);
+  return new THREE.Vector3(x,y,z);
+}
+
+function setTooltip(html){ $("globeTooltip").innerHTML = html; }
+
+function setCard(lib){
+  const card = $("globeInfoCard");
+  const warn = $("globeWarn");
+  const links = card.querySelector(".links");
+
+  if(!lib){
+    card.querySelector("h3").textContent = "Seçili Nokta: —";
+    card.querySelector(".meta").textContent = "İşaret seçmek için küre üzerindeki enerji noktalarına tıkla.";
+    links.innerHTML = "";
+    warn.textContent = "";
+    return;
+  }
+
+  card.querySelector("h3").textContent = "Seçili Nokta: " + lib.name;
+  card.querySelector(".meta").innerHTML =
+    `<b>Konum:</b> ${esc(lib.note)}<br><span style="opacity:.86">Lat/Lon: ${lib.lat.toFixed(4)}, ${lib.lon.toFixed(4)}</span>`;
+  links.innerHTML = (lib.links||[]).map(a=>`<a href="${a.url}" target="_blank" rel="noopener">${esc(a.label)}</a>`).join("");
+  warn.textContent = "Not: WebGL desteklenmiyorsa küre görünmeyebilir; farklı tarayıcı/cihaz deneyebilirsin.";
+}
+
+function globeToggleAuto(){
+  G.auto = !G.auto;
+  setTooltip(`<b>Auto-Rotate:</b> ${G.auto ? "AÇIK" : "KAPALI"}<small>Sürükle → manuel kontrol.</small>`);
+}
+function globeReset(){
+  if(!G.ready) return;
+  G.earthGroup.rotation.set(0,0,0);
+  G.camera.position.set(0, 0.2, 6.2);
+  G.targetQuat = null;
+  setCard(null);
+  setTooltip(`<b>Reset:</b> Varsayılan görünüm geri geldi.<small>Noktalara tıkla → kart aç.</small>`);
+}
+function globeFocus(which){
+  if(!G.ready) return;
+  const lib = LIBS[which];
+  if(!lib) return;
+
+  const marker = G.markers.find(m=>m.userData && m.userData.libId === which);
+  if(!marker) return;
+
+  const wp = new THREE.Vector3();
+  marker.getWorldPosition(wp);
+  wp.normalize();
+
+  const front = new THREE.Vector3(0,0,1);
+  const q = new THREE.Quaternion().setFromUnitVectors(wp, front);
+  G.targetQuat = q.multiply(G.earthGroup.quaternion.clone());
+  G.focusT = 0;
+
+  setCard(lib);
+  setTooltip(`<b>Odak:</b> ${esc(lib.name)}<small>Sürükle/zoom aktif. Noktaya tıkla → kart.</small>`);
+}
+
+function initGlobe(){
+  const container = $("globeContainer");
+  const warnEl = $("globeWarn");
+
+  // WebGL check
+  try{
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+    if(!gl) throw new Error("WebGL not supported");
+  }catch(e){
+    warnEl.textContent = "WebGL desteklenmediği için 3D küre çizilemedi.";
+    setTooltip(`<b>Uyarı:</b> Bu cihaz/tarayıcı WebGL desteklemiyor.<small>3D küre yerine metin panellerini kullanabilirsin.</small>`);
+    return;
+  }
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x000000, 8, 20);
+
+  const camera = new THREE.PerspectiveCamera(50, container.clientWidth/container.clientHeight, 0.1, 1000);
+  camera.position.set(0,0.2,6.2);
+  camera.lookAt(0,0,0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  container.innerHTML = "";
+  container.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const key = new THREE.DirectionalLight(0xffffff, 0.85);
+  key.position.set(6,4,6);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x88ffee, 0.55);
+  rim.position.set(-6,2,-6);
+  scene.add(rim);
+
+  // stars
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = 1600;
+  const starPos = new Float32Array(starCount*3);
+  for(let i=0;i<starCount;i++){
+    const r = 60*Math.random()+10;
+    const th = Math.random()*Math.PI*2;
+    const ph = Math.acos((Math.random()*2)-1);
+    starPos[i*3+0] = r * Math.sin(ph)*Math.cos(th);
+    starPos[i*3+1] = r * Math.cos(ph);
+    starPos[i*3+2] = r * Math.sin(ph)*Math.sin(th);
+  }
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos,3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color:0xffffff, size:0.06, transparent:true, opacity:0.65 }));
+  scene.add(stars);
+
+  const earthGroup = new THREE.Group();
+  scene.add(earthGroup);
+
+  const radius = 2.25;
+  const tex = new THREE.TextureLoader();
+  const earthMap = tex.load("https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg");
+  const earthNormal = tex.load("https://threejs.org/examples/textures/planets/earth_normal_2048.jpg");
+  const earthSpec = tex.load("https://threejs.org/examples/textures/planets/earth_specular_2048.jpg");
+
+  const earthMat = new THREE.MeshPhongMaterial({
+    map: earthMap,
+    normalMap: earthNormal,
+    specularMap: earthSpec,
+    specular: new THREE.Color(0x333333),
+    shininess: 12
+  });
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 96), earthMat);
+  earthGroup.add(earth);
+
+  const grid = new THREE.Mesh(
+    new THREE.SphereGeometry(radius+0.002, 48, 48),
+    new THREE.MeshBasicMaterial({ color:0x88ffee, wireframe:true, transparent:true, opacity:0.06 })
+  );
+  earthGroup.add(grid);
+
+  const cloudsMap = tex.load("https://threejs.org/examples/textures/planets/earth_clouds_1024.png");
+  const clouds = new THREE.Mesh(
+    new THREE.SphereGeometry(radius+0.02, 64, 64),
+    new THREE.MeshLambertMaterial({ map:cloudsMap, transparent:true, opacity:0.30, depthWrite:false })
+  );
+  earthGroup.add(clouds);
+
+  const atm = new THREE.Mesh(
+    new THREE.SphereGeometry(radius+0.08, 64, 64),
+    new THREE.MeshBasicMaterial({ color:0x00ffd5, transparent:true, opacity:0.08 })
+  );
+  earthGroup.add(atm);
+
+  // markers
+  const markers = [];
+  function makeBeacon(colorHex){
+    const group = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.055,24,24), new THREE.MeshBasicMaterial({ color:colorHex }));
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.11,24,24), new THREE.MeshBasicMaterial({ color:colorHex, transparent:true, opacity:0.22 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.10,0.012,16,64), new THREE.MeshBasicMaterial({ color:colorHex, transparent:true, opacity:0.34 }));
+    ring.rotation.x = Math.PI/2;
+    group.add(core); group.add(glow); group.add(ring);
+    return group;
+  }
+  function addMarker(lib, colorHex){
+    const m = makeBeacon(colorHex);
+    const p = latLongToVector3(lib.lat, lib.lon, radius+0.03);
+    m.position.copy(p);
+    m.lookAt(0,0,0);
+    m.userData = { libId: lib.id };
+    earthGroup.add(m);
+    markers.push(m);
+  }
+  addMarker(LIBS.millet, 0x00ffd5);
+  addMarker(LIBS.rami,   0xb86fff);
+
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+
+  function setMouseFromEvent(e){
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+    mouse.y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+  }
+
+  function onPointerDown(e){
+    G.dragging = true;
+    G.lastX = e.clientX; G.lastY = e.clientY;
+    G.auto = false;
+  }
+  function onPointerUp(){ G.dragging = false; }
+  function onPointerMove(e){
+    setMouseFromEvent(e);
+    if(G.dragging){
+      const dx = e.clientX - G.lastX;
+      const dy = e.clientY - G.lastY;
+      G.lastX = e.clientX; G.lastY = e.clientY;
+      earthGroup.rotation.y += dx * 0.006;
+      earthGroup.rotation.x += dy * 0.004;
+      earthGroup.rotation.x = clamp(earthGroup.rotation.x, -1.2, 1.2);
+    }
+  }
+  function onWheel(e){
+    e.preventDefault();
+    const delta = Math.sign(e.deltaY);
+    camera.position.z += delta * 0.35;
+    camera.position.z = clamp(camera.position.z, 3.2, 10);
+  }
+  function onClick(){
+    if(G.hovered?.userData?.libId){
+      const lib = LIBS[G.hovered.userData.libId];
+      setCard(lib);
+      setTooltip(`<b>Seçildi:</b> ${esc(lib.name)}<small>${esc(lib.note)}</small>`);
+    }
+  }
+
+  renderer.domElement.addEventListener("pointerdown", onPointerDown);
+  window.addEventListener("pointerup", onPointerUp);
+  renderer.domElement.addEventListener("pointermove", onPointerMove);
+  renderer.domElement.addEventListener("wheel", onWheel, { passive:false });
+  renderer.domElement.addEventListener("click", onClick);
+
+  function animate(){
+    requestAnimationFrame(animate);
+
+    if(G.targetQuat){
+      G.focusT = Math.min(1, (G.focusT + 0.03));
+      THREE.Quaternion.slerp(earthGroup.quaternion, G.targetQuat, earthGroup.quaternion, G.focusT);
+      if(G.focusT >= 1) G.targetQuat = null;
+    }
+
+    if(G.auto && !G.dragging){
+      earthGroup.rotation.y += 0.0012;
+    }
+
+    clouds.rotation.y += 0.00165;
+    stars.rotation.y += 0.00012;
+
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(markers, true);
+    if(hits && hits.length){
+      let obj = hits[0].object;
+      while(obj && obj.parent && !obj.userData?.libId) obj = obj.parent;
+      G.hovered = (obj && obj.userData?.libId) ? obj : null;
+
+      if(G.hovered){
+        const lib = LIBS[G.hovered.userData.libId];
+        setTooltip(`<b>Hover:</b> ${esc(lib.name)}<small>Tıkla → bilgi kartı + linkler</small>`);
+      }
+    }else{
+      G.hovered = null;
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  function onResize(){
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    renderer.setSize(w,h);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", onResize);
+
+  G.ready = true;
+  G.scene = scene; G.camera = camera; G.renderer = renderer;
+  G.earthGroup = earthGroup; G.clouds = clouds; G.stars = stars;
+  G.markers = markers; G.raycaster = raycaster; G.mouse = mouse;
+
+  setTooltip(`<b>Yüklendi:</b> Sürükle/zoom/hover/tıkla aktif.<small>Auto-rotate düğmeden aç/kapat.</small>`);
+  setCard(null);
+}
+
+/* =========================
+   6) Role system
+========================= */
+function updateRole(){
+  const v = $("roleSelect").value;
+  const box = $("roleResult");
+
+  const data = {
+    student: "🎓 Öğrenci – Adaptasyon avantajı yüksek; bilgi erişimi + veri okuryazarlığı + prompt tasarımı ile öne çıkarsın. <br><span style='opacity:.85'>EN: High adaptability; focus on retrieval, data literacy, and prompting.</span>",
+    librarian:"📚 Kütüphaneci – Rutin işler AI ile desteklenir; danışma, bağlam ve topluluk ilişkisi senin “insani çekirdeğin”. <br><span style='opacity:.85'>EN: AI assists routines; context, community and trust remain yours.</span>",
+    digital: "💾 Dijital Arşivci – OCR/etiketleme AI ile hızlanır; saklama stratejisi, telif ve erişim politikası sende. <br><span style='opacity:.85'>EN: Faster OCR/tagging; preservation and rights are yours.</span>",
+    metadata:"🗂 Metadata Uzmanı – AI taslağı üretir; otorite kontrolü, standart uyumu ve kalite güvencesi tamamen sende. <br><span style='opacity:.85'>EN: AI drafts; you enforce standards & QA.</span>",
+    community:"🤝 Topluluk Kütüphanecisi – Etkinlik, iletişim, güven inşası: otomasyon riski düşer, insan etkisi yükselir. <br><span style='opacity:.85'>EN: Events, comms, trust → low automation risk.</span>"
+  };
+
+  box.innerHTML = `<div class='panel' style="margin-top:14px;">${data[v]}</div>`;
+
+  const advisor = {
+    student:"Focus: Bilgi erişimi + temel ML + araştırma yöntemleri. AI’yı “kaldıraç” gibi kullan. <span style='opacity:.85'>EN: Retrieval + ML basics + research methods.</span>",
+    librarian:"Focus: Danışma + bilgi okuryazarlığı + etik. AI’yı arka ofis hızlandırıcısı yap. <span style='opacity:.85'>EN: Reference + literacy + ethics.</span>",
+    digital:"Focus: Dijital koleksiyon, OCR pipeline, veri yönetişimi. AI ile süreç tasarlayan ol. <span style='opacity:.85'>EN: Build pipelines + governance.</span>",
+    metadata:"Focus: MARC/RDA/otorite kontrolü + semantik. AI çıktısını denetleyen “hakem” ol. <span style='opacity:.85'>EN: Be the standards judge.</span>",
+    community:"Focus: Topluluk tasarımı, eğitim programı, iletişim. AI’yı içerik üretim asistanı yap. <span style='opacity:.85'>EN: Community design + comms.</span>"
+  };
+
+  const score = { student:88, librarian:76, digital:82, metadata:79, community:91 };
+
+  $("aiAdvisorBox").innerHTML =
+    `<b>AI Career Advisor:</b> ${advisor[v]}<br><br>
+     <b>Future Readiness Score:</b> ${score[v]} / 100
+     <div style="margin-top:10px; opacity:.85; font-size:12.5px; line-height:1.55">
+       Tip: <b>Role Lab</b> ile bu skoru “workflow + controls + tools” olarak somutlaştır.
+     </div>`;
+}
+
+function showRole(key){
+  const d = {
+    ref: "<b>Referans Kütüphanecisi / Reference:</b> Doğru soruyu kurma, bağlamı anlama, güvenilir kaynakla eşleştirme — <b>insan üstünlüğü</b>.<br><span style='opacity:.85'>AI: draft + retrieval; Human: context + verification.</span>",
+    meta:"<b>Metadata Uzmanı / Metadata:</b> AI önerir, sen standardı uygularsın: doğruluk + tutarlılık + otorite kontrolü.<br><span style='opacity:.85'>AI: suggestions; Human: standards & QA.</span>",
+    dig: "<b>Dijital Arşivci / Digital Archivist:</b> OCR/etiketleme AI ile hızlanır; saklama, erişim, gizlilik ve telif politikası “insan kararı”dır.<br><span style='opacity:.85'>Pipeline + governance.</span>",
+    edu: "<b>Eğitmen / Educator:</b> Eleştirel düşünme, kaynak değerlendirme, pedagojik etkileşim — otomasyonun en zorlandığı alan.<br><span style='opacity:.85'>AI assists materials; Human leads learning.</span>",
+    comm:"<b>Topluluk Kütüphanecisi / Community:</b> Güven, ilişki, etkinlik, kültürel bağ: AI destek olur ama merkez olamaz.<br><span style='opacity:.85'>AI supports planning; Human builds trust.</span>"
+  };
+  $("roleDetail").innerHTML = `<div class='role-desc'>${d[key]}</div>`;
+}
+
+/* =========================
+   7) Open-source toolbox + Skills
+========================= */
+const OSS_TOOLBOX = {
+  retrieval:[
+    {label:"🔎 Apache Solr", url:"https://solr.apache.org/"},
+    {label:"🔎 OpenSearch", url:"https://opensearch.org/"},
+    {label:"🔎 Elasticsearch", url:"https://www.elastic.co/"},
+    {label:"📚 Haystack (RAG)", url:"https://haystack.deepset.ai/"}
+  ],
+  ocr:[
+    {label:"🧾 Tesseract OCR", url:"https://github.com/tesseract-ocr/tesseract"},
+    {label:"🧾 OCRmyPDF", url:"https://github.com/ocrmypdf/OCRmyPDF"},
+    {label:"🧾 LayoutParser", url:"https://github.com/Layout-Parser/layout-parser"}
+  ],
+  nlp:[
+    {label:"🧠 spaCy", url:"https://spacy.io/"},
+    {label:"🧠 Gensim", url:"https://radimrehurek.com/gensim/"},
+    {label:"🧠 FastText", url:"https://fasttext.cc/"}
+  ],
+  libsys:[
+    {label:"📚 Koha ILS", url:"https://koha-community.org/"},
+    {label:"🗄 DSpace", url:"https://duraspace.org/dspace/"},
+    {label:"🖼 Omeka", url:"https://omeka.org/"},
+    {label:"🗂 ArchivesSpace", url:"https://archivesspace.org/"}
+  ],
+  governance:[
+    {label:"⚖️ Creative Commons", url:"https://creativecommons.org/"},
+    {label:"🛡 OWASP", url:"https://owasp.org/"}
+  ]
+};
+
+const SKILL_DEFS = [
+  {id:"metadata", cluster:"tech", tr:"Metadata / Katalog", en:"Metadata & Cataloging", baseAI:48, baseHuman:52, gov:70, privacy:55,
+    descTR:"Alan eşleştirme, konu başlığı önerisi, özetleme; ama otorite kontrolü ve standart uyumu insan ister.",
+    descEN:"Field mapping, subject suggestions, summarization; authority control & standards still require humans.",
+    oss:[...OSS_TOOLBOX.libsys, ...OSS_TOOLBOX.nlp],
+    controlsTR:["Otorite kontrolü (VIAF/yerel otorite)","Standart uyum testi (MARC/RDA)","Hata örneklemesi + çift doğrulama"],
+    controlsEN:["Authority control (VIAF/local)","Standards conformance checks (MARC/RDA)","Sampling + dual review"]
+  },
+  {id:"info_access", cluster:"tech", tr:"Bilgi Erişimi", en:"Information Retrieval", baseAI:63, baseHuman:37, gov:55, privacy:55,
+    descTR:"Semantik arama, sorgu genişletme, özet; ama kaynak güvenilirliği ve bağlam muhakemesi insan.",
+    descEN:"Semantic search & query expansion; humans validate trustworthiness and context.",
+    oss:[...OSS_TOOLBOX.retrieval],
+    controlsTR:["Kaynak skoru (domain/otorite)","Atıf zorunluluğu","Yanıltıcı sonuç kontrolü (gold set)"],
+    controlsEN:["Source scoring (authority)","Mandatory citations","Hallucination checks (gold set)"]
+  },
+  {id:"ocr", cluster:"tech", tr:"OCR & Metin Çıkarma", en:"OCR & Text Extraction", baseAI:55, baseHuman:45, gov:50, privacy:70,
+    descTR:"Tarama → metin → düzen; ancak kalite, sayfa düzeni ve hassas veri temizliği kritik.",
+    descEN:"Scan → text → cleanup; quality, layout and sensitive-data redaction are critical.",
+    oss:[...OSS_TOOLBOX.ocr],
+    controlsTR:["Kalite metriği (CER/WER)","Sayfa düzeni doğrulama","Kişisel veri maskeleme"],
+    controlsEN:["Quality metrics (CER/WER)","Layout verification","PII redaction"]
+  },
+  {id:"digital_col", cluster:"tech", tr:"Dijital Koleksiyon", en:"Digital Collections", baseAI:55, baseHuman:45, gov:80, privacy:70,
+    descTR:"Otomatik etiketleme & sınıflandırma; telif, erişim politikası ve saklama stratejisi kurumsal karar.",
+    descEN:"Auto-tagging/classification; rights, access policy and preservation are institutional decisions.",
+    oss:[...OSS_TOOLBOX.libsys],
+    controlsTR:["Telif kontrol akışı","Erişim seviyeleri (public/internal)","Saklama planı + denetim izi"],
+    controlsEN:["Rights workflow","Access levels (public/internal)","Preservation plan + audit trail"]
+  },
+
+  {id:"reference", cluster:"human", tr:"Danışma / Referans", en:"Reference & Consultation", baseAI:28, baseHuman:72, gov:45, privacy:50,
+    descTR:"AI ilk taslak + kaynak önerisi; doğru soru kurma ve kullanıcı bağlamı insanda.",
+    descEN:"AI drafts & suggests sources; humans frame the right question and user context.",
+    oss:[...OSS_TOOLBOX.retrieval],
+    controlsTR:["Soru netleştirme protokolü","Kaynak doğrulama","Kullanıcı hedefi/bağlam formu"],
+    controlsEN:["Question clarification protocol","Source verification","User intent/context form"]
+  },
+  {id:"education", cluster:"human", tr:"Eğitim", en:"Teaching & Training", baseAI:14, baseHuman:86, gov:40, privacy:45,
+    descTR:"AI materyal üretir; pedagojik etkileşim, eleştirel okuryazarlık ve ölçme değerlendirme insanda.",
+    descEN:"AI generates materials; pedagogy, critical literacy and assessment remain human-led.",
+    oss:[{label:"🎓 Moodle", url:"https://moodle.org/"},{label:"📘 H5P", url:"https://h5p.org/"}],
+    controlsTR:["Ölçme rubriği","Kaynak gösterme zorunluluğu","Yaşa uygunluk kontrolü"],
+    controlsEN:["Assessment rubric","Citation requirement","Age-appropriateness checks"]
+  },
+  {id:"communication", cluster:"human", tr:"İletişim", en:"Communication", baseAI:20, baseHuman:80, gov:55, privacy:60,
+    descTR:"AI metni hızlandırır; empati, kriz yönetimi ve güven inşası insanda.",
+    descEN:"AI accelerates messaging; empathy, crisis handling and trust-building stay human.",
+    oss:[{label:"💬 Rocket.Chat", url:"https://www.rocket.chat/"},{label:"🧩 Mattermost", url:"https://mattermost.com/"}],
+    controlsTR:["Tonu kontrol et (policy)","Hassas veri filtrele","Şeffaflık beyanı"],
+    controlsEN:["Tone policy checks","Sensitive-data filtering","Transparency notice"]
+  },
+  {id:"community", cluster:"human", tr:"Topluluk", en:"Community", baseAI:18, baseHuman:82, gov:35, privacy:45,
+    descTR:"AI planlama ve içerikte destek olur; ilişki ve sosyal bağ kurma insanda.",
+    descEN:"AI supports planning/content; relationships and social connection remain human.",
+    oss:[{label:"📅 Nextcloud", url:"https://nextcloud.com/"},{label:"🗳 LimeSurvey", url:"https://www.limesurvey.org/"}],
+    controlsTR:["Katılım metriği","Geri bildirim döngüsü","Kapsayıcılık kontrol listesi"],
+    controlsEN:["Engagement metrics","Feedback loop","Inclusion checklist"]
+  },
+
+  {id:"policy", cluster:"gov", tr:"Politika", en:"Policy", baseAI:12, baseHuman:88, gov:90, privacy:70,
+    descTR:"AI özetler; politika oluşturma, risk kabulü ve denetim insan/kurum sorumluluğu.",
+    descEN:"AI summarizes; policy-making, risk acceptance and audits are human/institutional.",
+    oss:[...OSS_TOOLBOX.governance],
+    controlsTR:["Onay/Yetki matrisi","Denetim izi","Etik değerlendirmesi"],
+    controlsEN:["Approval matrix","Audit trail","Ethics assessment"]
+  },
+  {id:"copyright", cluster:"gov", tr:"Telif", en:"Copyright", baseAI:10, baseHuman:90, gov:95, privacy:60,
+    descTR:"AI eşleştirme yapabilir; telif yorumu + lisans kararları uzman/kurum.",
+    descEN:"AI can match metadata; rights interpretation & licensing decisions require experts.",
+    oss:[...OSS_TOOLBOX.governance],
+    controlsTR:["Lisans etiketleme","Hak sahipliği doğrulama","Kullanım izni kaydı"],
+    controlsEN:["License labeling","Rights-holder verification","Permissions log"]
+  },
+  {id:"ethics", cluster:"gov", tr:"Etik", en:"Ethics", baseAI:8, baseHuman:92, gov:95, privacy:75,
+    descTR:"AI risk analizi önerir; değer seçimi ve toplumsal etki değerlendirmesi insan.",
+    descEN:"AI suggests risk factors; value choices and social impact assessment are human.",
+    oss:[...OSS_TOOLBOX.governance],
+    controlsTR:["Önyargı testi","Zarar azaltma planı","Şeffaflık raporu"],
+    controlsEN:["Bias testing","Harm mitigation plan","Transparency report"]
+  },
+  {id:"context", cluster:"gov", tr:"Bağlam Analizi", en:"Contextual Reasoning", baseAI:15, baseHuman:85, gov:70, privacy:70,
+    descTR:"AI ilişkileri çıkarır; kültürel/yerel bağlam okuması insanda.",
+    descEN:"AI extracts relations; cultural/local context interpretation remains human.",
+    oss:[...OSS_TOOLBOX.nlp],
+    controlsTR:["Bağlam notu zorunluluğu","Yerel bilgi doğrulama","Karar gerekçesi kayıt"],
+    controlsEN:["Mandatory context notes","Local knowledge validation","Decision rationale logging"]
+  }
+];
+
+/* =========================
+   8) Heatmap engine + chart
+========================= */
+let HM = { filter:"all", chart:null };
+
+const SCENARIO = {
+  public:  { ai:+4,  human:+2,  gov:+0, privacy:+0 },
+  academic:{ ai:+6,  human:+3,  gov:+2, privacy:+2 },
+  children:{ ai:+1,  human:+5,  gov:+6, privacy:+4 },
+  archive: { ai:+3,  human:+3,  gov:+8, privacy:+6 }
+};
+
+function renderClusterChips(){
+  const wrap = $("hmClusterChips");
+  const chips = [
+    {id:"all",  label:"🌐 All"},
+    {id:"tech", label:"🧠 Tech"},
+    {id:"human",label:"🤝 Human"},
+    {id:"gov",  label:"🏛 Gov/Ethics"}
+  ];
+  wrap.innerHTML = "";
+  chips.forEach(c=>{
+    const el = document.createElement("div");
+    el.className = "schip";
+    el.textContent = c.label;
+    el.dataset.id = c.id;
+    el.dataset.active = (HM.filter===c.id) ? "true":"false";
+    el.addEventListener("click", ()=>{
+      HM.filter = c.id;
+      [...wrap.querySelectorAll(".schip")].forEach(x=>x.dataset.active = (x.dataset.id===HM.filter) ? "true":"false");
+      hmUpdate();
+    });
+    wrap.appendChild(el);
+  });
+}
+
+function computeSkillScore(skill, maturity, govern, privacy, scenarioKey){
+  // base feasibility modified by maturity; reduced by governance/privacy weighted by skill’s own gov/privacy sensitivity
+  const sc = SCENARIO[scenarioKey] || SCENARIO.public;
+
+  const maturityBoost = (maturity - 50) * 0.35; // -17.5..+17.5 approx
+  const govPenalty = (govern/100) * (skill.gov/100) * 24;     // up to ~24
+  const privPenalty= (privacy/100) * (skill.privacy/100) * 24; // up to ~24
+
+  let ai = skill.baseAI + maturityBoost + sc.ai - govPenalty - privPenalty;
+  ai = clamp(ai, 3, 97);
+
+  // human advantage tends to rise when governance/privacy are high; also scenario human add
+  let human = skill.baseHuman + sc.human + (govern-50)*0.12 + (privacy-50)*0.10;
+  human = clamp(human, 3, 97);
+
+  // normalize a bit (keep relation meaningful)
+  const sum = ai + human;
+  if(sum > 120){
+    const k = 120/sum;
+    ai *= k; human *= k;
+  }
+  return { ai: Math.round(ai), human: Math.round(human) };
+}
+
+function hmUpdate(){
+  const maturity = Number($("hmMaturity").value);
+  const govern   = Number($("hmGovern").value);
+  const privacy  = Number($("hmPrivacy").value);
+  const scenario = $("hmScenario").value;
+
+  $("hmMaturityVal").textContent = maturity;
+  $("hmGovernVal").textContent   = govern;
+  $("hmPrivacyVal").textContent  = privacy;
+
+  const skills = SKILL_DEFS.filter(s => (HM.filter==="all") ? true : s.cluster===HM.filter);
+
+  // render grid
+  const grid = $("hmGrid");
+  grid.innerHTML = "";
+
+  const labels = [];
+  const aiVals = [];
+  const humanVals = [];
+
+  skills.forEach(s=>{
+    const score = computeSkillScore(s, maturity, govern, privacy, scenario);
+    labels.push(s.tr);
+    aiVals.push(score.ai);
+    humanVals.push(score.human);
+
+    const cell = document.createElement("div");
+    cell.className = "hcell";
+    cell.innerHTML = `
+      <b>${esc(s.tr)}</b>
+      <small style="opacity:.86">${esc(s.en)}</small>
+      <div class="hbar"><i style="width:${score.ai}%;"></i></div>
+      <div class="hmeta">
+        <span>AI: ${score.ai}%</span>
+        <span>Human: ${score.human}%</span>
+      </div>
+    `;
+    cell.addEventListener("click", ()=>openSkillLab(s.id, score, { maturity, govern, privacy, scenario }));
+    grid.appendChild(cell);
+  });
+
+  // chart
+  const ctx = $("hmChart");
+  if(!HM.chart){
+    HM.chart = new Chart(ctx, {
+      type:"bar",
+      data:{
+        labels: labels,
+        datasets:[
+          { label:"AI Feasibility (%)", data: aiVals, borderColor:"#00ffc8", backgroundColor:"rgba(0,255,200,0.22)", borderWidth:1 },
+          { label:"Human Advantage (%)", data: humanVals, borderColor:"#b86fff", backgroundColor:"rgba(184,111,255,0.18)", borderWidth:1 }
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{ legend:{ labels:{ color:"rgba(210,255,248,0.92)" } } },
+        scales:{
+          x:{ ticks:{ color:"rgba(210,255,248,0.85)", font:{ size:10 } }, grid:{ color:"rgba(255,255,255,0.06)" } },
+          y:{ ticks:{ color:"rgba(210,255,248,0.85)" }, grid:{ color:"rgba(255,255,255,0.06)" }, suggestedMin:0, suggestedMax:100 }
+        }
+      }
+    });
+  }else{
+    HM.chart.data.labels = labels;
+    HM.chart.data.datasets[0].data = aiVals;
+    HM.chart.data.datasets[1].data = humanVals;
+    HM.chart.update();
+  }
+}
+
+/* =========================
+   9) LAB Overlay core
+========================= */
+function closeLab(){
+  const ov = $("labOverlay");
+  ov.style.display = "none";
+  ov.setAttribute("aria-hidden","true");
+  document.body.style.overflow = "";
+}
+function openLab({ badge="🧪 Lab", title, subtitle, meta="TR/EN • Interactive", tabs }){
+  $("labBadge").textContent = badge;
+  $("labTitle").textContent = title || "Lab";
+  $("labSubtitle").innerHTML = subtitle || "";
+  $("labMeta").textContent = meta || "";
+
+  const tabsEl = $("labTabs");
+  const panelsEl = $("labPanels");
+  tabsEl.innerHTML = "";
+  panelsEl.innerHTML = "";
+
+  const tabIds = tabs.map((t, idx)=>({ ...t, id: "t" + idx }));
+
+  tabIds.forEach((t, idx)=>{
+    const b = document.createElement("div");
+    b.className = "tab";
+    b.textContent = t.label;
+    b.dataset.active = (idx===0) ? "true":"false";
+    b.addEventListener("click", ()=>setActiveTab(t.id));
+    b.dataset.tid = t.id;
+    tabsEl.appendChild(b);
+
+    const p = document.createElement("div");
+    p.className = "tpanel";
+    p.dataset.active = (idx===0) ? "true":"false";
+    p.dataset.tid = t.id;
+    p.innerHTML = t.html;
+    panelsEl.appendChild(p);
+  });
+
+  const ov = $("labOverlay");
+  ov.style.display = "flex";
+  ov.setAttribute("aria-hidden","false");
+  document.body.style.overflow = "hidden";
+}
+
+function setActiveTab(tid){
+  [...$("labTabs").children].forEach(x=>x.dataset.active = (x.dataset.tid===tid) ? "true":"false");
+  [...$("labPanels").children].forEach(x=>x.dataset.active = (x.dataset.tid===tid) ? "true":"false");
+}
+
+$("labCloseBtn").addEventListener("click", closeLab);
+$("labOverlay").addEventListener("click",(e)=>{ if(e.target === $("labOverlay")) closeLab(); });
+
+/* =========================
+   10) Task Labs
+========================= */
+const TASK_LABS = {
+  reference_services:{
+    title:"📘 Referans Hizmetleri — Task Lab",
+    trDesc:"AI ilk taslak + hızlı kaynak önerisi verir; nihai yönlendirme, bağlam ve güvenilirlik kontrolü insanda kalır.",
+    micro:["İstek alma → soru netleştirme","Kaynak tarama (IR/semantic)","Kısa özet + atıf","İnsan doğrulama + bağlamlandırma","Cevap + iz bırakma (log)"],
+    tools:[...OSS_TOOLBOX.retrieval],
+    controls:["Kaynak doğrulama checklist’i","Atıf zorunluluğu","Yanıltıcı sonuç (gold set) testi","Gizlilik: kullanıcı bağlamını minimize et"],
+    miniQuiz:[
+      {q:"Bu görevde AI’nın en güçlü olduğu kısım hangisi?", a:["İlk taslak + arama/özet","Kullanıcı bağlamını sezmek","Etik karar vermek"], k:0},
+      {q:"İnsan kontrol noktası hangisi olmalı?", a:["Atıf zorunluluğu","Her şeyi otomatik yayınlama","Log tutmama"], k:0},
+      {q:"Bu lab’ın ana mesajı?", a:["Augmentation + kontrol","Tam otomasyon","AI her şeyi bilir"], k:0}
+    ]
+  },
+  collection_selection:{
+    title:"📚 Kaynak Seçimi — Task Lab",
+    trDesc:"AI eğilimleri ve kullanım verisini analiz edebilir; seçim kararı kültürel bağlam + politika + etik ile şekillenir.",
+    micro:["Hedef kitle/amaç","Envanter ve talep verisi","Aday kaynak listesi","Telif/politika filtresi","İnsan kurul kararı + kayıt"],
+    tools:[...OSS_TOOLBOX.libsys, ...OSS_TOOLBOX.nlp],
+    controls:["Koleksiyon politikası uyumu","Telif/erişim kontrolü","Çeşitlilik & kapsayıcılık denetimi","Karar gerekçesi kayıt"],
+    miniQuiz:[
+      {q:"Kaynak seçimi neden “düşük AI yapılabilirlik” olabilir?", a:["Kurumsal politika/etik yüksek etkili","AI okumayı sevmez","Veri hiç yok"], k:0},
+      {q:"Hangi çıktı mutlaka saklanmalı?", a:["Karar gerekçesi + log","Hiçbir şey","Sadece model adı"], k:0},
+      {q:"AI burada ne yapabilir?", a:["Trend/özet/öneri","Politika yazıp imzalamak","Etik sorumluluğu devralmak"], k:0}
+    ]
+  },
+  info_access:{
+    title:"🔎 Bilgi Erişimi — Task Lab",
+    trDesc:"Semantik arama + sorgu genişletme güçlü; güvenilirlik ve bağlam muhakemesi insanda.",
+    micro:["Sorgu analizi","İndeks/arama pipeline","Sonuç sıralama + özet","Kaynak güven skoru","İnsan doğrulama"],
+    tools:[...OSS_TOOLBOX.retrieval],
+    controls:["Domain/otorite skoru","Atıf zorunluluğu","Yanıltıcı içerik filtresi","Gizlilik: arama log minimizasyonu"],
+    miniQuiz:[
+      {q:"Semantik aramada kritik risk?", a:["Yanıltıcı özet/halüsinasyon","Hiç sonuç gelmemesi","GPU yanması"], k:0},
+      {q:"Hangi kontrol önerilir?", a:["Gold-set test","Her şeyi gizlemek","Hiç ölçmemek"], k:0},
+      {q:"AI + İnsan dengesi?", a:["AI hızlandırır, insan doğrular","AI yeter","İnsan gereksiz"], k:0}
+    ]
+  },
+  metadata_catalog:{
+    title:"🗂 Kataloglama / Metadata — Task Lab",
+    trDesc:"AI alan/konu önerir; otorite kontrolü, standart uyumu ve QA insan sorumluluğu.",
+    micro:["Girdi al (PDF/scan/record)","Alan/etiket öner","Otorite kontrolü","Standart test (MARC/RDA)","Örnekleme + yayın"],
+    tools:[...OSS_TOOLBOX.libsys, ...OSS_TOOLBOX.nlp],
+    controls:["Otorite kontrolü","Standart uyum testleri","Örnekleme + çift kontrol","Hata metrikleri (precision/recall)"],
+    miniQuiz:[
+      {q:"Otorite kontrolü ne için?", a:["Tutarlılık & kimlik doğrulama","Görsel kalite","Sunucu hızı"], k:0},
+      {q:"AI çıktısı doğrudan yayınlanır mı?", a:["Hayır, QA gerekir","Evet, her zaman","Sadece hafta sonu"], k:0},
+      {q:"En doğru yaklaşım?", a:["AI önerir + insan onaylar","Tam otomasyon","Tam manuel"], k:0}
+    ]
+  },
+  user_training:{
+    title:"👥 Kullanıcı Eğitimleri — Task Lab",
+    trDesc:"AI materyal üretir; pedagojik etkileşim + ölçme değerlendirme insan liderliğindedir.",
+    micro:["Hedef/kazanım","İçerik taslağı (AI)","Etkinlik tasarımı","Uygulama + etkileşim","Rubrik + ölçme"],
+    tools:[{label:"🎓 Moodle", url:"https://moodle.org/"},{label:"📘 H5P", url:"https://h5p.org/"}],
+    controls:["Rubrik ile değerlendirme","Kaynak gösterme zorunluluğu","Yaş/bağlam uygunluğu","Geri bildirim döngüsü"],
+    miniQuiz:[
+      {q:"AI eğitime nasıl katkı verir?", a:["Materyal taslağı/örnekler","Sınıf yönetimi","Etik sorumluluk"], k:0},
+      {q:"İnsan rolü?", a:["Pedagoji + kritik okuryazarlık","Sadece kopyala-yapıştır","Hiç"], k:0},
+      {q:"Kontrol noktası?", a:["Rubrik & feedback","Log tutmamak","Kaynak vermemek"], k:0}
+    ]
+  },
+  digital_collections:{
+    title:"📖 Dijital Koleksiyon Yönetimi — Task Lab",
+    trDesc:"OCR/etiketleme AI ile hızlanır; telif, erişim, saklama stratejisi insan/kurum kararıdır.",
+    micro:["Tarama/ingest","OCR + kalite","Etiketleme/sınıflandırma","Telif/erişim seviyesi","Saklama + audit"],
+    tools:[...OSS_TOOLBOX.ocr, ...OSS_TOOLBOX.libsys],
+    controls:["Telif kontrol akışı","Erişim seviyeleri","PII maskeleme","Audit trail + saklama planı"],
+    miniQuiz:[
+      {q:"En kritik darboğaz?", a:["Telif/erişim politikası","Model adı","Ekran çözünürlüğü"], k:0},
+      {q:"OCR kalite ölçümü?", a:["CER/WER","FPS","RAM"], k:0},
+      {q:"Doğru yaklaşım?", a:["Pipeline + governance","Tam otomasyon","Kontrolsüz yayın"], k:0}
+    ]
+  },
+  user_support:{
+    title:"🎧 Kullanıcı Destek — Task Lab",
+    trDesc:"Chatbot rutin sorularda iyi; karmaşık istek + duygusal/bağlamsal destek insanda kalır.",
+    micro:["Talep sınıflandırma","Self-service yanıt","Gerekirse insan devri","Çözüm + kapanış notu","Kalite ölçümü"],
+    tools:[{label:"💬 Rocket.Chat", url:"https://www.rocket.chat/"},{label:"🧩 Mattermost", url:"https://mattermost.com/"}],
+    controls:["İnsan devri (handoff) eşiği","Hassas veri filtresi","Şeffaflık bildirimi","Memnuniyet metriği"],
+    miniQuiz:[
+      {q:"Handoff ne zaman gerekli?", a:["Karmaşık/duygusal/özel isteklerde","Her zaman","Asla"], k:0},
+      {q:"Şeffaflık neden önemli?", a:["Güven inşası","Daha az metin","Daha hızlı CPU"], k:0},
+      {q:"Kritik kontrol?", a:["Sensitive-data filtering","Hiç log yok","Kaynak yok"], k:0}
+    ]
+  }
+};
+
+function openTaskLab(taskKey){
+  const t = TASK_LABS[taskKey];
+  if(!t) return;
+
+  const toolsHtml = (t.tools||[]).map(x=>`<a class="alink" href="${x.url}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("");
+  const microHtml = `<ul class="klist">${t.micro.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  const ctrlHtml = `<ul class="klist">${t.controls.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+
+  const quizHtml = `
+    <div style="font-size:13px;opacity:.92;line-height:1.55">
+      Aşağıdaki 3 soruluk mini-quiz, “AI + İnsan kontrolü” denge mantığını pekiştirir.
+    </div>
+    <div style="margin-top:12px" id="taskQuizWrap"></div>
+  `;
+
+  openLab({
+    badge:"🧪 Task Lab",
+    title: t.title,
+    subtitle: `<span style="opacity:.92">${esc(t.trDesc)}</span>`,
+    meta: "TR/EN • Task Breakdown",
+    tabs:[
+      { label:"🧩 Breakdown", html:`<div class="two"><div><b>Mikro-adımlar</b><div style="margin-top:8px">${microHtml}</div></div><div><b>Not</b><div class="codebox" style="margin-top:8px">AI burada “hızlandırıcı”; insan ise “doğrulayıcı + bağlamlandırıcı + sorumlu” rolündedir.<br><b>İpucu:</b> Ölçüm için küçük bir “gold set” + örnekleme kuralı ekle.</div></div></div>` },
+      { label:"🧰 Tools (OSS)", html:`<div style="font-size:13px;opacity:.92;line-height:1.55">Önerilen open-source araçlar:</div><div class="link-row" style="margin-top:10px">${toolsHtml}</div>` },
+      { label:"✅ Controls", html:`<div style="font-size:13px;opacity:.92;line-height:1.55">İnsan kontrol noktaları (minimum):</div><div style="margin-top:10px">${ctrlHtml}</div>` },
+      { label:"🧠 Mini-Quiz", html: quizHtml }
+    ]
+  });
+
+  // render quiz inside panel
+  renderMiniQuiz("taskQuizWrap", t.miniQuiz);
+}
+
+/* =========================
+   11) Skill Lab
+========================= */
+function openSkillLab(skillId, score, params){
+  const s = SKILL_DEFS.find(x=>x.id===skillId);
+  if(!s) return;
+
+  const toolsHtml = (s.oss||[]).map(x=>`<a class="alink" href="${x.url}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("");
+  const controlsTR = `<ul class="klist">${(s.controlsTR||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  const controlsEN = `<ul class="klist">${(s.controlsEN||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+
+  const configBox = `
+    <div class="codebox">
+      <b>Sim ayarları:</b><br>
+      maturity=${params.maturity} • governance=${params.govern} • privacy=${params.privacy} • scenario=${esc(params.scenario)}<br><br>
+      <b>Skor:</b> AI=${score.ai}% • Human=${score.human}%
+    </div>
+  `;
+
+  const mini = [
+    { q:`${s.tr}: Bu beceri için en kritik kontrol hangisi?`, a:[(s.controlsTR||[])[0]||"Otorite/kalite kontrolü", "Kontrol gereksiz", "Log tutma"], k:0 },
+    { q:"“Yüksek AI yapılabilirlik” ne demek?", a:["Daha iyi augmentation potansiyeli","Tam otomasyon","İnsan gereksiz"], k:0 },
+    { q:"Bu lab’ın hedefi?", a:["Araç + kontrol + ölçüm","Sadece link","Sadece grafik"], k:0 }
+  ];
+
+  openLab({
+    badge:"🧪 Skill Lab",
+    title:`${s.tr} • ${s.en}`,
+    subtitle:`${esc(s.descTR)}<br><span style="opacity:.85">${esc(s.descEN)}</span>`,
+    meta:"TR/EN • Skills → Tools → Controls",
+    tabs:[
+      { label:"📊 Score", html:`${configBox}<div style="margin-top:12px; font-size:13px; opacity:.92; line-height:1.55">Bu skor; temel değer + olgunluk + senaryo + governance/privacy kısıtları ile hesaplanır. Amaç: “teknik kapasite”yi kurumsal gerçeklik ile birlikte düşünmektir.</div>` },
+      { label:"🧰 Tools (OSS)", html:`<div style="font-size:13px;opacity:.92;line-height:1.55">Önerilen open-source araçlar:</div><div class="link-row" style="margin-top:10px">${toolsHtml}</div>` },
+      { label:"✅ Controls", html:`<div class="two"><div><b>TR Kontroller</b>${controlsTR}</div><div><b>EN Controls</b>${controlsEN}</div></div>` },
+      { label:"🧠 Mini-Quiz", html:`<div id="skillQuizWrap"></div>` }
+    ]
+  });
+
+  renderMiniQuiz("skillQuizWrap", mini);
+}
+
+/* =========================
+   12) Role Lab
+========================= */
+function openRoleLab(){
+  const role = $("roleSelect").value;
+
+  const roleMap = {
+    student:{
+      title:"🎓 Öğrenci • Role Lab",
+      workflow:["Araştırma sorusu kur","Kaynak tarama + not alma","Mini proje (dataset/rapor)","Sunum + geri bildirim","Portföy yayınla"],
+      tools:[...OSS_TOOLBOX.retrieval, ...OSS_TOOLBOX.nlp],
+      controls:["Kaynak doğrula","Atıf zorunlu","Deney günlüğü (log)","Etik: veri hassasiyeti"],
+      exercise:"Bir konuyu seç: “Iceberg Index” → 5 kaynak bul → 3 cümle özet + 2 eleştiri sorusu yaz."
+    },
+    librarian:{
+      title:"📚 Kütüphaneci • Role Lab",
+      workflow:["Talep al + triage","IR/arama + kaynak eşleştir","Kısa özet + atıf","Hassasiyet kontrolü","Kapanış + kalite ölçümü"],
+      tools:[...OSS_TOOLBOX.retrieval, ...OSS_TOOLBOX.libsys],
+      controls:["Handoff eşiği","Kaynak güven skoru","Atıf zorunlu","Gizlilik minimizasyonu"],
+      exercise:"Bir referans sorusu yaz → AI taslağı üret → 3 doğrulama adımı ekle (kaynak, bağlam, gizlilik)."
+    },
+    digital:{
+      title:"💾 Dijital Arşivci • Role Lab",
+      workflow:["Ingest","OCR + kalite","Etiketleme","Telif/erişim","Saklama + audit"],
+      tools:[...OSS_TOOLBOX.ocr, ...OSS_TOOLBOX.libsys],
+      controls:["CER/WER kalite ölçümü","PII maskeleme","Telif kontrol akışı","Audit trail"],
+      exercise:"Bir PDF tarama pipeline’ı tasarla: OCRmyPDF + Tesseract + kalite raporu + telif etiketi."
+    },
+    metadata:{
+      title:"🗂 Metadata Uzmanı • Role Lab",
+      workflow:["Kaynak analizi","Alan eşleştirme","Otorite kontrolü","Standart test","Örnekleme + yayın"],
+      tools:[...OSS_TOOLBOX.libsys, ...OSS_TOOLBOX.nlp],
+      controls:["VIAF/yerel otorite","MARC/RDA uyumu","Örnekleme + çift kontrol","Hata metrikleri"],
+      exercise:"3 kayıt düşün: başlık/yazar/konu → AI önerisi → sen standarda göre düzelt + gerekçe yaz."
+    },
+    community:{
+      title:"🤝 Topluluk Kütüphanecisi • Role Lab",
+      workflow:["İhtiyaç analizi","Program tasarımı","İletişim + duyuru","Etkinlik yürütme","Geri bildirim + iterasyon"],
+      tools:[{label:"📅 Nextcloud", url:"https://nextcloud.com/"},{label:"🗳 LimeSurvey", url:"https://www.limesurvey.org/"}],
+      controls:["Kapsayıcılık checklist’i","Şeffaflık bildirimi","Veri minimizasyonu","Katılım metrikleri"],
+      exercise:"Bir program fikri: “AI Okuryazarlığı” → 3 seans planı + ölçüm metrikleri + geri bildirim akışı."
+    }
+  };
+
+  const r = roleMap[role] || roleMap.student;
+
+  const wfHtml = `<ul class="klist">${r.workflow.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  const toolsHtml = (r.tools||[]).map(x=>`<a class="alink" href="${x.url}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("");
+  const ctrlHtml = `<ul class="klist">${(r.controls||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+
+  openLab({
+    badge:"🧪 Role Lab",
+    title:r.title,
+    subtitle:`Rol → iş akışı + araçlar + kontrol noktaları. <span style="opacity:.85">EN: workflow + toolbox + human controls.</span>`,
+    meta:"TR/EN • Workflow Builder",
+    tabs:[
+      { label:"🧩 Workflow", html:`<div style="font-size:13px;opacity:.92;line-height:1.55">Günlük akış (öneri):</div><div style="margin-top:10px">${wfHtml}</div>` },
+      { label:"🧰 Tools (OSS)", html:`<div style="font-size:13px;opacity:.92;line-height:1.55">Araç kutusu (open-source):</div><div class="link-row" style="margin-top:10px">${toolsHtml}</div>` },
+      { label:"✅ Controls", html:`<div style="font-size:13px;opacity:.92;line-height:1.55">Minimum insan kontrol noktaları:</div><div style="margin-top:10px">${ctrlHtml}</div>` },
+      { label:"🎯 Mini Exercise", html:`<div class="codebox"><b>Görev:</b><br>${esc(r.exercise)}</div>` }
+    ]
+  });
+}
+
+/* =========================
+   13) Quick Labs
+========================= */
+function openQuickLab(key){
+  const labs = {
+    metadata_pipeline:{
+      title:"🗂 Metadata Pipeline Lab",
+      subtitle:"Girdi → otomatik öneri → otorite kontrolü → standart test → örnekleme yayın.",
+      steps:["Girdi al (MARC/CSV/PDF metadata)","AI alan/konu önerisi","Otorite kontrolü (VIAF/yerel)","MARC/RDA testleri","Örnekleme + çift onay"],
+      tools:[...OSS_TOOLBOX.libsys, ...OSS_TOOLBOX.nlp],
+      controls:["Standart uyum","Otorite kontrolü","Örnekleme testi","Hata metrikleri"]
+    },
+    ocr_qa:{
+      title:"🔍 OCR + QA Lab",
+      subtitle:"Tarama → OCR → kalite metriği → düzen → hassas veri temizliği.",
+      steps:["OCRmyPDF ile pipeline","Tesseract/Language pack","CER/WER metriği","Layout doğrulama","PII maskeleme + çıktı paketleme"],
+      tools:[...OSS_TOOLBOX.ocr],
+      controls:["CER/WER raporu","Layout kontrol","PII redaction","Audit log"]
+    },
+    reference_rag:{
+      title:"📘 Reference (RAG) Lab",
+      subtitle:"Kaynak → indeks → sorgu → alıntı → cevap (insan doğrulama).",
+      steps:["Kaynak topla","İndeksle (OpenSearch/Solr)","Sorgu + retrieval","Cevap taslağı + atıf","İnsan doğrulama + yayın"],
+      tools:[...OSS_TOOLBOX.retrieval],
+      controls:["Atıf zorunluluğu","Kaynak güven skoru","Gold-set test","Handoff eşiği"]
+    },
+    community_program:{
+      title:"🤝 Community Program Lab",
+      subtitle:"İhtiyaç analizi → program tasarımı → iletişim → etkinlik → ölçüm & iyileştirme.",
+      steps:["Anket (LimeSurvey)","Takvim/duyuru (Nextcloud)","İçerik planı","Etkinlik yürütme","Geri bildirim + iterasyon"],
+      tools:[{label:"📅 Nextcloud", url:"https://nextcloud.com/"},{label:"🗳 LimeSurvey", url:"https://www.limesurvey.org/"},{label:"📘 H5P", url:"https://h5p.org/"}],
+      controls:["Kapsayıcılık","Şeffaflık","Veri minimizasyonu","Katılım metrikleri"]
+    }
+  };
+
+  const l = labs[key];
+  if(!l) return;
+
+  const stepsHtml = `<ul class="klist">${l.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  const toolsHtml = (l.tools||[]).map(x=>`<a class="alink" href="${x.url}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("");
+  const ctrlHtml = `<ul class="klist">${(l.controls||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+
+  openLab({
+    badge:"🧪 Mini Lab",
+    title:l.title,
+    subtitle:esc(l.subtitle),
+    meta:"TR/EN • 3-step Prototype",
+    tabs:[
+      { label:"🧩 Steps", html:`<div style="font-size:13px;opacity:.92;line-height:1.55">Prototip adımları:</div><div style="margin-top:10px">${stepsHtml}</div>` },
+      { label:"🧰 Tools (OSS)", html:`<div class="link-row">${toolsHtml}</div>` },
+      { label:"✅ Controls", html:`<div style="margin-top:4px">${ctrlHtml}</div>` }
+    ]
+  });
+}
+
+/* =========================
+   14) Mini-Quiz renderer (Lab)
+========================= */
+function renderMiniQuiz(containerId, qs){
+  const wrap = $(containerId);
+  if(!wrap) return;
+
+  const state = { idx:0, ok:0, wrong:0 };
+
+  function draw(){
+    const q = qs[state.idx];
+    if(!q){
+      wrap.innerHTML = `<div class="codebox"><b>Sonuç:</b><br>Doğru: ${state.ok} • Yanlış: ${state.wrong}<br><br>Bu mini-quiz bitti. Öğrenme hedefi: “AI hızlandırır, insan kontrol eder.”</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div class="codebox" style="margin-bottom:10px"><b>Soru ${state.idx+1}/${qs.length}:</b><br>${esc(q.q)}</div>
+      <div id="${containerId}_opts"></div>
+      <div style="margin-top:10px; font-size:12px; opacity:.85">Doğru: ${state.ok} • Yanlış: ${state.wrong}</div>
+    `;
+
+    const opt = document.getElementById(containerId + "_opts");
+    q.a.forEach((txt, i)=>{
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.style.width = "100%";
+      b.style.textAlign = "left";
+      b.style.margin = "8px 0";
+      b.textContent = txt;
+      b.addEventListener("click", ()=>{
+        if(i === q.k){
+          state.ok++;
+          b.style.borderColor = "rgba(120,255,190,0.75)";
+          b.style.background = "rgba(0,255,200,0.18)";
+          setTimeout(()=>{ state.idx++; draw(); }, 220);
+        }else{
+          state.wrong++;
+          b.style.borderColor = "rgba(255,120,120,0.75)";
+          b.style.background = "rgba(255,0,0,0.10)";
+          setTimeout(()=>{ draw(); }, 220);
+        }
+      });
+      opt.appendChild(b);
+    });
+  }
+
+  draw();
+}
+
+/* =========================
+   15) Boot
+========================= */
+function boot(){
+  // quiz hidden until gate solved
+  $("quizOverlay").style.display = "none";
+  $("quizOverlay").setAttribute("aria-hidden","true");
+
+  updateRole();
+  simUpdate();
+  initRadar();
+  initGlobe();
+
+  renderClusterChips();
+  hmUpdate();
+
+  // sliders
+  document.addEventListener("input",(e)=>{
+    if(e.target?.id==="simWage" || e.target?.id==="simIce" || e.target?.id==="simSurf") simUpdate();
+    if(e.target?.id==="hmMaturity" || e.target?.id==="hmGovern" || e.target?.id==="hmPrivacy") hmUpdate();
+  });
+  document.addEventListener("change",(e)=>{
+    if(e.target?.id==="hmScenario") hmUpdate();
+  });
+
+  // keep focus on gate input for immediate usability
+  setTimeout(()=>$("gatePass").focus(), 50);
+}
+
+window.addEventListener("load", boot);
+</script>
+</body>
+</html>
